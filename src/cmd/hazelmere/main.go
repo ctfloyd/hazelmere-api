@@ -6,6 +6,7 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/dump"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/fix"
 	groupcli "github.com/ctfloyd/hazelmere-api/src/internal/cli/group"
+	indexcli "github.com/ctfloyd/hazelmere-api/src/internal/cli/index"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/serve"
 	usercli "github.com/ctfloyd/hazelmere-api/src/internal/cli/user"
 	"os"
@@ -29,6 +30,7 @@ Commands:
   group goal           Queue a goal for a group
   group goals          List a group's goals
   user disable-dormant Silence daily messages for users with no recent gains
+  index ensure         Create missing database indexes
 
 Options:
   -h, --help           Show this help message
@@ -121,6 +123,21 @@ func main() {
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown fix subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: snapshot-xp")
+			os.Exit(1)
+		}
+
+	case "index":
+		if len(filteredArgs) < 1 {
+			fmt.Fprintln(os.Stderr, "Error: index requires a subcommand (ensure)")
+			fmt.Fprintln(os.Stderr, "Usage: hazelmere index <ensure>")
+			os.Exit(1)
+		}
+		switch filteredArgs[0] {
+		case "ensure":
+			err = indexcli.RunEnsure(configPath, filteredArgs[1:])
+		default:
+			fmt.Fprintf(os.Stderr, "Error: unknown index subcommand: %s\n", filteredArgs[0])
+			fmt.Fprintln(os.Stderr, "Available: ensure")
 			os.Exit(1)
 		}
 
