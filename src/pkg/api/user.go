@@ -24,6 +24,21 @@ func TrackingStatusFromValue(value string) TrackingStatus {
 	return TrackingStatusEnabled
 }
 
+type MessageStatus string
+
+const (
+	MessageStatusEnabled  MessageStatus = "ENABLED"
+	MessageStatusDisabled MessageStatus = "DISABLED"
+)
+
+func MessageStatusFromValue(value string) MessageStatus {
+	if value == string(MessageStatusDisabled) {
+		return MessageStatusDisabled
+	}
+
+	return MessageStatusEnabled
+}
+
 type AccountType string
 
 const (
@@ -64,6 +79,11 @@ type User struct {
 	TrackingStatus   TrackingStatus `json:"trackingStatus"`
 	AccountType      AccountType    `json:"accountType"`
 	DiscordChannelId string         `json:"discordChannelId"`
+	MessageStatus    MessageStatus  `json:"messageStatus"`
+}
+
+func (u *User) AreMessagesEnabled() bool {
+	return MessageStatusFromValue(string(u.MessageStatus)) == MessageStatusEnabled
 }
 
 func (u *User) IsTrackingEnabled() bool {
@@ -107,6 +127,7 @@ type CreateUserRequest struct {
 	TrackingStatus   TrackingStatus `json:"trackingStatus"`
 	AccountType      AccountType    `json:"accountType"`
 	DiscordChannelId string         `json:"discordChannelId"`
+	MessageStatus    MessageStatus  `json:"messageStatus"`
 }
 type CreateUserResponse struct {
 	User User `json:"user"`
@@ -118,6 +139,7 @@ type UpdateUserRequest struct {
 	TrackingStatus   TrackingStatus `json:"trackingStatus"`
 	AccountType      AccountType    `json:"accountType"`
 	DiscordChannelId string         `json:"discordChannelId"`
+	MessageStatus    MessageStatus  `json:"messageStatus"`
 }
 type UpdateUserResponse struct {
 	User User `json:"user"`

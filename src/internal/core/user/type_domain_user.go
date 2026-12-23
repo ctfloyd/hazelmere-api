@@ -21,6 +21,21 @@ func TrackingStatusFromValue(value string) TrackingStatus {
 	return TrackingStatusEnabled
 }
 
+type MessageStatus string
+
+const (
+	MessageStatusEnabled  MessageStatus = "ENABLED"
+	MessageStatusDisabled MessageStatus = "DISABLED"
+)
+
+func MessageStatusFromValue(value string) MessageStatus {
+	if value == string(MessageStatusDisabled) {
+		return MessageStatusDisabled
+	}
+
+	return MessageStatusEnabled
+}
+
 type AccountType string
 
 const (
@@ -61,6 +76,7 @@ type User struct {
 	TrackingStatus   TrackingStatus `json:"trackingStatus"`
 	AccountType      AccountType    `json:"accountType"`
 	DiscordChannelId string         `json:"discordChannelId"`
+	MessageStatus    MessageStatus  `json:"messageStatus"`
 }
 
 func (u User) isTrackingEnabled() bool {
@@ -79,6 +95,7 @@ func (u User) ToAPI() api.User {
 		TrackingStatus:   api.TrackingStatusFromValue(string(u.TrackingStatus)),
 		AccountType:      api.AccountTypeFromValue(string(u.AccountType)),
 		DiscordChannelId: u.DiscordChannelId,
+		MessageStatus:    api.MessageStatusFromValue(string(u.MessageStatus)),
 	}
 }
 
@@ -90,6 +107,7 @@ func (User) FromAPI(user api.User) User {
 		TrackingStatus:   TrackingStatusFromValue(string(user.TrackingStatus)),
 		AccountType:      AccountTypeFromValue(string(user.AccountType)),
 		DiscordChannelId: user.DiscordChannelId,
+		MessageStatus:    MessageStatus(user.MessageStatus),
 	}
 }
 
@@ -100,6 +118,7 @@ func (User) FromCreateRequest(request api.CreateUserRequest) User {
 		TrackingStatus:   TrackingStatusFromValue(string(request.TrackingStatus)),
 		AccountType:      AccountTypeFromValue(string(request.AccountType)),
 		DiscordChannelId: request.DiscordChannelId,
+		MessageStatus:    MessageStatus(request.MessageStatus),
 	}
 }
 
@@ -111,6 +130,7 @@ func (User) FromUpdateRequest(request api.UpdateUserRequest) User {
 		TrackingStatus:   TrackingStatus(request.TrackingStatus),
 		AccountType:      AccountType(request.AccountType),
 		DiscordChannelId: request.DiscordChannelId,
+		MessageStatus:    MessageStatus(request.MessageStatus),
 	}
 }
 
@@ -122,6 +142,7 @@ func (u User) ToData() UserData {
 		TrackingStatus:   string(u.TrackingStatus),
 		AccountType:      string(u.AccountType),
 		DiscordChannelId: u.DiscordChannelId,
+		MessageStatus:    string(u.MessageStatus),
 	}
 }
 
@@ -133,6 +154,7 @@ func (User) FromData(userData UserData) User {
 		TrackingStatus:   TrackingStatusFromValue(userData.TrackingStatus),
 		AccountType:      AccountTypeFromValue(userData.AccountType),
 		DiscordChannelId: userData.DiscordChannelId,
+		MessageStatus:    MessageStatusFromValue(userData.MessageStatus),
 	}
 }
 

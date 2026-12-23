@@ -6,4 +6,5 @@ type UserData struct {
 	TrackingStatus   string `bson:"trackingStatus"`
 	AccountType      string `bson:"accountType"`
 	DiscordChannelId string `bson:"discordChannelId"`
+	MessageStatus    string `bson:"messageStatus"`
 }
