@@ -24,7 +24,8 @@
         "user": "user",
         "delta": "delta",
         "group": "group",
-        "groupSnapshot": "group_snapshot"
+        "groupSnapshot": "group_snapshot",
+        "groupGoal": "group_goal"
       }
     }
   },

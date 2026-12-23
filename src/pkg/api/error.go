@@ -13,4 +13,6 @@ const (
 	ErrorCodeGroupNotFound               = "GROUP_NOT_FOUND"
 	ErrorCodeInvalidGroup                = "INVALID_GROUP"
 	ErrorCodeGroupAlreadyTracked         = "GROUP_ALREADY_TRACKED"
+	ErrorCodeGroupGoalNotFound           = "GROUP_GOAL_NOT_FOUND"
+	ErrorCodeInvalidGroupGoal            = "INVALID_GROUP_GOAL"
 )

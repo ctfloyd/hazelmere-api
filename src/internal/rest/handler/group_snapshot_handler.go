@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ctfloyd/hazelmere-api/src/internal/core/group_progress"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/group_snapshot"
 	"github.com/ctfloyd/hazelmere-api/src/internal/foundation/middleware"
 	"github.com/ctfloyd/hazelmere-api/src/internal/foundation/monitor"
@@ -22,12 +23,17 @@ const defaultRankHistoryDays = 30
 const maxRankHistoryDays = 365
 
 type GroupSnapshotHandler struct {
-	monitor *monitor.Monitor
-	service group_snapshot.GroupSnapshotService
+	monitor      *monitor.Monitor
+	service      group_snapshot.GroupSnapshotService
+	orchestrator group_progress.GroupProgressOrchestrator
 }
 
-func NewGroupSnapshotHandler(mon *monitor.Monitor, service group_snapshot.GroupSnapshotService) *GroupSnapshotHandler {
-	return &GroupSnapshotHandler{mon, service}
+func NewGroupSnapshotHandler(
+	mon *monitor.Monitor,
+	service group_snapshot.GroupSnapshotService,
+	orchestrator group_progress.GroupProgressOrchestrator,
+) *GroupSnapshotHandler {
+	return &GroupSnapshotHandler{mon, service, orchestrator}
 }
 
 func (h *GroupSnapshotHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, authorizer *middleware.Authorizer) {
@@ -104,7 +110,7 @@ func (h *GroupSnapshotHandler) CreateSnapshot(w http.ResponseWriter, r *http.Req
 	}
 	request.Snapshot.GroupId = groupId
 
-	snapshot, err := h.service.CreateSnapshot(ctx, group_snapshot.GroupHiscoreSnapshot{}.FromAPI(request.Snapshot))
+	snapshot, err := h.orchestrator.RecordSnapshot(ctx, group_snapshot.GroupHiscoreSnapshot{}.FromAPI(request.Snapshot))
 	if err != nil {
 		h.writeError(w, r, err, groupId)
 		return
