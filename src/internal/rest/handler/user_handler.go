@@ -35,6 +35,7 @@ func (uh *UserHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, authoriz
 				secure.Use(authorizer.Authorize)
 				secure.Post("/v1/user", uh.CreateUser)
 				secure.Put("/v1/user", uh.UpdateUser)
+				secure.Patch("/v1/user", uh.UpdateUser)
 			})
 		})
 	}

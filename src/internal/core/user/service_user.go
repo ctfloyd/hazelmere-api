@@ -113,6 +113,15 @@ func (us *userService) UpdateUser(ctx context.Context, user User) (User, error) 
 	if user.DiscordChannelId == "" {
 		user.DiscordChannelId = existing.DiscordChannelId
 	}
+	if user.RunescapeName == "" {
+		user.RunescapeName = existing.RunescapeName
+	}
+	if user.TrackingStatus == "" {
+		user.TrackingStatus = existing.TrackingStatus
+	}
+	if user.AccountType == "" {
+		user.AccountType = existing.AccountType
+	}
 
 	err = us.validator.ValidateUser(user)
 	if err != nil {
