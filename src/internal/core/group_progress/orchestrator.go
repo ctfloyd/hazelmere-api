@@ -175,7 +175,7 @@ func (o *groupProgressOrchestrator) attachGoals(ctx context.Context, progress *a
 			continue
 		}
 
-		achievement, err := o.buildAchievement(ctx, goal)
+		achievement, err := o.buildAchievement(ctx, goal, previousAchievement(goals, goal))
 		if err != nil {
 			return err
 		}
@@ -186,8 +186,43 @@ func (o *groupProgressOrchestrator) attachGoals(ctx context.Context, progress *a
 	return nil
 }
 
-func (o *groupProgressOrchestrator) buildAchievement(ctx context.Context, goal group_goal.GroupGoal) (api.GroupGoalAchievement, error) {
-	achievement := api.GroupGoalAchievement{Goal: goal.ToAPI()}
+func previousAchievement(goals []group_goal.GroupGoal, goal group_goal.GroupGoal) time.Time {
+	var latest time.Time
+
+	for _, candidate := range goals {
+		if candidate.Id == goal.Id || !candidate.IsAchieved() {
+			continue
+		}
+		if candidate.Sequence >= goal.Sequence {
+			continue
+		}
+		if candidate.AchievedAt.After(goal.AchievedAt) {
+			continue
+		}
+		if candidate.AchievedAt.After(latest) {
+			latest = candidate.AchievedAt
+		}
+	}
+
+	return latest
+}
+
+func resolveChaseStart(goal group_goal.GroupGoal, follows time.Time) (time.Time, time.Time) {
+	chaseStartedAt := goal.StartedAt
+	if !follows.IsZero() {
+		chaseStartedAt = follows
+	}
+
+	if chaseStartedAt.After(goal.AchievedAt) {
+		return time.Time{}, time.Time{}
+	}
+
+	return chaseStartedAt, follows
+}
+
+func (o *groupProgressOrchestrator) buildAchievement(ctx context.Context, goal group_goal.GroupGoal, follows time.Time) (api.GroupGoalAchievement, error) {
+	chaseStartedAt, followsGoalAchievedAt := resolveChaseStart(goal, follows)
+	achievement := api.GroupGoalAchievement{Goal: goal.ToAPI(), FollowsGoalAchievedAt: followsGoalAchievedAt, ChaseStartedAt: chaseStartedAt}
 
 	if gained, ok := positionsGained(goal.StartRank, goal.AchievedRank); ok {
 		achievement.PositionsGained = gained
