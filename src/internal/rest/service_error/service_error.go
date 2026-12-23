@@ -15,3 +15,6 @@ var UserNotFound = hz_service_error.ServiceError{Code: api.ErrorCodeUserNotFound
 var RunescapeNameAlreadyTracked = hz_service_error.ServiceError{Code: api.ErrorCodeRunescapeNameAlreadyTracked, Status: http.StatusBadRequest}
 var HiscoreTimeout = hz_service_error.ServiceError{Code: api.ErrorCodeHiscoreTimeout, Status: http.StatusRequestTimeout}
 var Unauthorized = hz_service_error.ServiceError{Code: api.ErrorCodeUnauthorized, Status: http.StatusUnauthorized}
+var GroupNotFound = hz_service_error.ServiceError{Code: api.ErrorCodeGroupNotFound, Status: http.StatusNotFound}
+var InvalidGroup = hz_service_error.ServiceError{Code: api.ErrorCodeInvalidGroup, Status: http.StatusBadRequest}
+var GroupAlreadyTracked = hz_service_error.ServiceError{Code: api.ErrorCodeGroupAlreadyTracked, Status: http.StatusBadRequest}

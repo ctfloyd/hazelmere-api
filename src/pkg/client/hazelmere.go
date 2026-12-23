@@ -13,6 +13,7 @@ var ErrIllegalArgument = errors.Join(ErrHazelmereClient, errors.New("illegal arg
 type Hazelmere struct {
 	Snapshot *Snapshot
 	User     *User
+	Group    *Group
 	Worker   *Worker
 	Delta    *Delta
 	Config   HazelmereConfig
@@ -36,6 +37,7 @@ func NewHazelmere(client *hz_client.HttpClient, config HazelmereConfig) (*Hazelm
 	return &Hazelmere{
 		Snapshot: newSnapshot(client, config),
 		User:     newUser(client, config),
+		Group:    newGroup(client, config),
 		Worker:   newWorker(client, config),
 		Delta:    newDelta(client, config),
 		Config:   config,
