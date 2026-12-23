@@ -9,6 +9,7 @@ import (
 
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/delta"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/group"
+	"github.com/ctfloyd/hazelmere-api/src/internal/core/group_snapshot"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/health"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/hiscore"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/snapshot"
@@ -104,11 +105,12 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	mon := monitor.New(logger)
 
 	f := database.NewMongoFactory(client, database.MongoFactoryConfig{
-		DatabaseName:           dbName,
-		SnapshotCollectionName: config.ValueOrPanic("mongo.database.collections.snapshot"),
-		UserCollectionName:     config.ValueOrPanic("mongo.database.collections.user"),
-		DeltaCollectionName:    config.ValueOrPanic("mongo.database.collections.delta"),
-		GroupCollectionName:    config.ValueOrPanic("mongo.database.collections.group"),
+		DatabaseName:                dbName,
+		SnapshotCollectionName:      config.ValueOrPanic("mongo.database.collections.snapshot"),
+		UserCollectionName:          config.ValueOrPanic("mongo.database.collections.user"),
+		DeltaCollectionName:         config.ValueOrPanic("mongo.database.collections.delta"),
+		GroupCollectionName:         config.ValueOrPanic("mongo.database.collections.group"),
+		GroupSnapshotCollectionName: config.ValueOrPanic("mongo.database.collections.groupSnapshot"),
 	})
 
 	userCollection := f.NewUserCollection()
@@ -122,6 +124,12 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	groupValidator := group.NewGroupValidator()
 	groupService := group.NewGroupService(mon, groupRepo, groupValidator)
 	groupHandler := handler.NewGroupHandler(mon, groupService)
+
+	groupSnapshotCollection := f.NewGroupSnapshotCollection()
+	groupSnapshotRepo := group_snapshot.NewGroupSnapshotRepository(groupSnapshotCollection, mon)
+	groupSnapshotValidator := group_snapshot.NewGroupSnapshotValidator()
+	groupSnapshotService := group_snapshot.NewGroupSnapshotService(mon, groupSnapshotRepo, groupRepo, groupSnapshotValidator)
+	groupSnapshotHandler := handler.NewGroupSnapshotHandler(mon, groupSnapshotService)
 
 	deltaCollection := f.NewDeltaCollection()
 	deltaRepo := delta.NewDeltaRepository(deltaCollection, mon)
@@ -158,7 +166,7 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	)
 
 	logger.Info(ctx, "Registering routes")
-	handlers := []handler.HazelmereHandler{healthHandler, snapshotHandler, userHandler, workerHandler, deltaHandler, groupHandler}
+	handlers := []handler.HazelmereHandler{healthHandler, snapshotHandler, userHandler, workerHandler, deltaHandler, groupHandler, groupSnapshotHandler}
 	for i := 0; i < len(handlers); i++ {
 		handlers[i].RegisterRoutes(router, handler.ApiVersionV1, authorizer)
 	}
