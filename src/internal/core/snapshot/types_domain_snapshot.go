@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+type SnapshotStatus string
+
+const (
+	SnapshotStatusActive  SnapshotStatus = "ACTIVE"
+	SnapshotStatusDeleted SnapshotStatus = "DELETED"
+)
+
+func SnapshotStatusFromValue(value string) SnapshotStatus {
+	if value == string(SnapshotStatusDeleted) {
+		return SnapshotStatusDeleted
+	}
+
+	return SnapshotStatusActive
+}
+
 type HiscoreSnapshot struct {
 	Id         string
 	UserId     string
@@ -13,6 +28,11 @@ type HiscoreSnapshot struct {
 	Bosses     []BossSnapshot
 	Activities []ActivitySnapshot
 	Source     string
+	Status     SnapshotStatus
+}
+
+func (hs HiscoreSnapshot) IsDeleted() bool {
+	return hs.Status == SnapshotStatusDeleted
 }
 
 func (hs HiscoreSnapshot) GetSkill(activityType ActivityType) SkillSnapshot {
@@ -139,6 +159,7 @@ func (hs HiscoreSnapshot) ToAPI() api.HiscoreSnapshot {
 		Bosses:     bosses,
 		Activities: activities,
 		Source:     hs.Source,
+		Status:     api.SnapshotStatusFromValue(string(hs.Status)),
 	}
 }
 
@@ -164,6 +185,7 @@ func (HiscoreSnapshot) FromAPI(snapshot api.HiscoreSnapshot) HiscoreSnapshot {
 		Bosses:     bosses,
 		Activities: activities,
 		Source:     snapshot.Source,
+		Status:     SnapshotStatusFromValue(string(snapshot.Status)),
 	}
 }
 
@@ -189,6 +211,7 @@ func (hs HiscoreSnapshot) ToData() HiscoreSnapshotData {
 		Bosses:     bosses,
 		Activities: activities,
 		Source:     hs.Source,
+		Status:     string(hs.Status),
 	}
 }
 
@@ -214,6 +237,7 @@ func (HiscoreSnapshot) FromData(snapshot HiscoreSnapshotData) HiscoreSnapshot {
 		Bosses:     bosses,
 		Activities: activities,
 		Source:     snapshot.Source,
+		Status:     SnapshotStatusFromValue(snapshot.Status),
 	}
 }
 

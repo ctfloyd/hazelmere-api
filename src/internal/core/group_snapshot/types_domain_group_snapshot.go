@@ -9,6 +9,21 @@ import (
 
 const UnrankedRank = api.UnrankedGroupRank
 
+type GroupSnapshotStatus string
+
+const (
+	GroupSnapshotStatusActive  GroupSnapshotStatus = "ACTIVE"
+	GroupSnapshotStatusDeleted GroupSnapshotStatus = "DELETED"
+)
+
+func GroupSnapshotStatusFromValue(value string) GroupSnapshotStatus {
+	if value == string(GroupSnapshotStatusDeleted) {
+		return GroupSnapshotStatusDeleted
+	}
+
+	return GroupSnapshotStatusActive
+}
+
 type GroupHiscoreSnapshot struct {
 	Id              string
 	GroupId         string
@@ -20,6 +35,11 @@ type GroupHiscoreSnapshot struct {
 	Members         []GroupMemberSnapshot
 	Skills          []GroupSkillSnapshot
 	Neighbours      []GroupNeighbour
+	Status          GroupSnapshotStatus
+}
+
+func (s GroupHiscoreSnapshot) IsDeleted() bool {
+	return s.Status == GroupSnapshotStatusDeleted
 }
 
 type GroupNeighbour struct {
@@ -96,6 +116,7 @@ func (s GroupHiscoreSnapshot) ToAPI() api.GroupHiscoreSnapshot {
 		Members:         members,
 		Skills:          skills,
 		Neighbours:      neighbours,
+		Status:          api.SnapshotStatusFromValue(string(s.Status)),
 	}
 }
 
@@ -140,6 +161,7 @@ func (GroupHiscoreSnapshot) FromAPI(snapshot api.GroupHiscoreSnapshot) GroupHisc
 		Members:         members,
 		Skills:          skills,
 		Neighbours:      neighbours,
+		Status:          GroupSnapshotStatusFromValue(string(snapshot.Status)),
 	}
 }
 
@@ -184,6 +206,7 @@ func (s GroupHiscoreSnapshot) ToData() GroupHiscoreSnapshotData {
 		Members:         members,
 		Skills:          skills,
 		Neighbours:      neighbours,
+		Status:          string(s.Status),
 	}
 }
 
@@ -228,6 +251,7 @@ func (GroupHiscoreSnapshot) FromData(data GroupHiscoreSnapshotData) GroupHiscore
 		Members:         members,
 		Skills:          skills,
 		Neighbours:      neighbours,
+		Status:          GroupSnapshotStatusFromValue(data.Status),
 	}
 }
 

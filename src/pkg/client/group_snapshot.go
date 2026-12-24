@@ -1,11 +1,14 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/ctfloyd/hazelmere-api/src/pkg/api"
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_client"
 )
+
+var ErrGroupSnapshotNotFound = errors.Join(ErrHazelmereClient, errors.New("group snapshot not found"))
 
 type GroupSnapshot struct {
 	prefix string
@@ -47,6 +50,28 @@ func (gs *GroupSnapshot) CreateSnapshot(groupId string, request api.CreateGroupS
 	err := gs.client.PostWithHeaders(url, makeHeadersFromConfig(gs.config), request, &response)
 	if err != nil {
 		return api.CreateGroupSnapshotResponse{}, err
+	}
+	return response, nil
+}
+
+func (gs *GroupSnapshot) DeleteSnapshot(groupId string, snapshotId string) (api.DeleteGroupSnapshotResponse, error) {
+	url := fmt.Sprintf("%s/%s/snapshot/%s", gs.getBaseUrl(), groupId, snapshotId)
+	var response api.DeleteGroupSnapshotResponse
+	err := deleteWithHeaders(url, makeHeadersFromConfig(gs.config), map[string]error{
+		api.ErrorCodeSnapshotNotFound: ErrGroupSnapshotNotFound,
+	}, &response)
+	if err != nil {
+		return api.DeleteGroupSnapshotResponse{}, err
+	}
+	return response, nil
+}
+
+func (gs *GroupSnapshot) UpdateSkill(groupId string, snapshotId string, activityType api.ActivityType, request api.UpdateGroupSnapshotSkillRequest) (api.UpdateGroupSnapshotSkillResponse, error) {
+	url := fmt.Sprintf("%s/%s/snapshot/%s/skill/%s", gs.getBaseUrl(), groupId, snapshotId, activityType)
+	var response api.UpdateGroupSnapshotSkillResponse
+	err := gs.client.PatchWithHeaders(url, makeHeadersFromConfig(gs.config), request, &response)
+	if err != nil {
+		return api.UpdateGroupSnapshotSkillResponse{}, err
 	}
 	return response, nil
 }

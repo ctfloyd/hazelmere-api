@@ -18,7 +18,10 @@ type GroupSnapshotRepository interface {
 	GetSnapshotForGroupNearestTimestamp(ctx context.Context, groupId string, timestamp time.Time) (GroupHiscoreSnapshotData, error)
 	GetSnapshotsInRange(ctx context.Context, groupId string, startTime time.Time, endTime time.Time) ([]GroupHiscoreSnapshotData, error)
 	InsertSnapshot(ctx context.Context, snapshot GroupHiscoreSnapshotData) (GroupHiscoreSnapshotData, error)
+	UpdateSnapshot(ctx context.Context, snapshot GroupHiscoreSnapshotData) (GroupHiscoreSnapshotData, error)
 }
+
+var notDeletedFilter = bson.M{"$ne": string(GroupSnapshotStatusDeleted)}
 
 type mongoGroupSnapshotRepository struct {
 	monitor    *monitor.Monitor
@@ -44,7 +47,7 @@ func (r *mongoGroupSnapshotRepository) GetLatestSnapshotForGroup(ctx context.Con
 	defer span.End()
 
 	opts := options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: -1}})
-	return r.findOne(ctx, bson.M{"groupId": groupId}, opts)
+	return r.findOne(ctx, bson.M{"groupId": groupId, "status": notDeletedFilter}, opts)
 }
 
 func (r *mongoGroupSnapshotRepository) GetSnapshotForGroupNearestTimestamp(ctx context.Context, groupId string, timestamp time.Time) (GroupHiscoreSnapshotData, error) {
@@ -52,11 +55,11 @@ func (r *mongoGroupSnapshotRepository) GetSnapshotForGroupNearestTimestamp(ctx c
 	defer span.End()
 
 	before, beforeErr := r.findOne(ctx,
-		bson.M{"groupId": groupId, "timestamp": bson.M{"$lte": timestamp}},
+		bson.M{"groupId": groupId, "timestamp": bson.M{"$lte": timestamp}, "status": notDeletedFilter},
 		options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: -1}}),
 	)
 	after, afterErr := r.findOne(ctx,
-		bson.M{"groupId": groupId, "timestamp": bson.M{"$gte": timestamp}},
+		bson.M{"groupId": groupId, "timestamp": bson.M{"$gte": timestamp}, "status": notDeletedFilter},
 		options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: 1}}),
 	)
 
@@ -94,6 +97,7 @@ func (r *mongoGroupSnapshotRepository) GetSnapshotsInRange(ctx context.Context, 
 	filter := bson.M{
 		"groupId":   groupId,
 		"timestamp": bson.M{"$gte": startTime, "$lte": endTime},
+		"status":    notDeletedFilter,
 	}
 	opts := options.Find().SetSort(bson.D{{Key: "timestamp", Value: 1}})
 
@@ -115,6 +119,21 @@ func (r *mongoGroupSnapshotRepository) InsertSnapshot(ctx context.Context, snaps
 	defer span.End()
 
 	_, err := r.collection.InsertOne(ctx, snapshot)
+	if err != nil {
+		return GroupHiscoreSnapshotData{}, errors.Join(database.ErrGeneric, err)
+	}
+
+	return snapshot, nil
+}
+
+func (r *mongoGroupSnapshotRepository) UpdateSnapshot(ctx context.Context, snapshot GroupHiscoreSnapshotData) (GroupHiscoreSnapshotData, error) {
+	ctx, span := r.monitor.StartSpan(ctx, "mongoGroupSnapshotRepository.UpdateSnapshot")
+	defer span.End()
+
+	filter := bson.M{"_id": snapshot.Id}
+	update := bson.M{"$set": snapshot}
+
+	_, err := r.collection.UpdateOne(ctx, filter, update)
 	if err != nil {
 		return GroupHiscoreSnapshotData{}, errors.Join(database.ErrGeneric, err)
 	}

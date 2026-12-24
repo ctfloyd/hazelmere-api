@@ -11,6 +11,7 @@ type HiscoreSnapshotData struct {
 	Activities              []ActivitySnapshotData `bson:"activities"`
 	OverallExperienceChange int                    `bson:"overallExperienceChange"`
 	Source                  string                 `bson:"source"`
+	Status                  string                 `bson:"status,omitempty"`
 }
 
 type HiscoreTimestampData struct {

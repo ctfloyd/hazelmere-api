@@ -3,6 +3,7 @@ package group_snapshot
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/group"
@@ -24,6 +25,8 @@ type GroupSnapshotService interface {
 	GetSnapshotsInRange(ctx context.Context, groupId string, startTime time.Time, endTime time.Time) ([]GroupHiscoreSnapshot, error)
 	GetRankHistory(ctx context.Context, groupId string, startTime time.Time, endTime time.Time) ([]api.GroupRankPoint, error)
 	CreateSnapshot(ctx context.Context, snapshot GroupHiscoreSnapshot) (GroupHiscoreSnapshot, error)
+	DeleteSnapshot(ctx context.Context, id string) (GroupHiscoreSnapshot, error)
+	UpdateSkill(ctx context.Context, id string, activityType string, level *int, experience *int64) (GroupHiscoreSnapshot, error)
 }
 
 type groupSnapshotService struct {
@@ -147,6 +150,63 @@ func (s *groupSnapshotService) CreateSnapshot(ctx context.Context, snapshot Grou
 	}
 
 	return GroupHiscoreSnapshot{}.FromData(data), nil
+}
+
+func (s *groupSnapshotService) DeleteSnapshot(ctx context.Context, id string) (GroupHiscoreSnapshot, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupSnapshotService.DeleteSnapshot")
+	defer span.End()
+
+	data, err := s.repository.GetSnapshotById(ctx, id)
+	if err != nil {
+		return GroupHiscoreSnapshot{}, s.wrap(err)
+	}
+
+	existing := GroupHiscoreSnapshot{}.FromData(data)
+	existing.Status = GroupSnapshotStatusDeleted
+
+	updated, err := s.repository.UpdateSnapshot(ctx, existing.ToData())
+	if err != nil {
+		return GroupHiscoreSnapshot{}, errors.Join(ErrGroupSnapshotGeneric, err)
+	}
+
+	return GroupHiscoreSnapshot{}.FromData(updated), nil
+}
+
+func (s *groupSnapshotService) UpdateSkill(ctx context.Context, id string, activityType string, level *int, experience *int64) (GroupHiscoreSnapshot, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupSnapshotService.UpdateSkill")
+	defer span.End()
+
+	data, err := s.repository.GetSnapshotById(ctx, id)
+	if err != nil {
+		return GroupHiscoreSnapshot{}, s.wrap(err)
+	}
+
+	existing := GroupHiscoreSnapshot{}.FromData(data)
+
+	found := false
+	for i := range existing.Skills {
+		if existing.Skills[i].ActivityType != activityType {
+			continue
+		}
+		found = true
+		if level != nil {
+			existing.Skills[i].Level = *level
+		}
+		if experience != nil {
+			existing.Skills[i].Experience = *experience
+		}
+	}
+
+	if !found {
+		return GroupHiscoreSnapshot{}, errors.Join(ErrGroupSnapshotValidation, fmt.Errorf("%q is not a skill on this snapshot", activityType))
+	}
+
+	updated, err := s.repository.UpdateSnapshot(ctx, existing.ToData())
+	if err != nil {
+		return GroupHiscoreSnapshot{}, errors.Join(ErrGroupSnapshotGeneric, err)
+	}
+
+	return GroupHiscoreSnapshot{}.FromData(updated), nil
 }
 
 func (s *groupSnapshotService) wrap(err error) error {

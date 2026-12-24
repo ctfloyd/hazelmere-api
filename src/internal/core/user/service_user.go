@@ -20,6 +20,7 @@ type UserService interface {
 	GetAllUsers(ctx context.Context) ([]User, error)
 	CreateUser(ctx context.Context, user User) (User, error)
 	UpdateUser(ctx context.Context, user User) (User, error)
+	DeleteUser(ctx context.Context, id string) (User, error)
 }
 
 type userService struct {
@@ -59,7 +60,16 @@ func (us *userService) GetAllUsers(ctx context.Context) ([]User, error) {
 	if err != nil {
 		return []User{}, errors.Join(ErrUserGeneric, err)
 	}
-	return User{}.ManyFromData(data), nil
+
+	users := User{}.ManyFromData(data)
+	active := make([]User, 0, len(users))
+	for _, u := range users {
+		if u.TrackingStatus == TrackingStatusDisabled {
+			continue
+		}
+		active = append(active, u)
+	}
+	return active, nil
 }
 
 func (us *userService) CreateUser(ctx context.Context, user User) (User, error) {
@@ -146,6 +156,25 @@ func (us *userService) UpdateUser(ctx context.Context, user User) (User, error) 
 	}
 
 	data, err := us.repository.UpdateUser(ctx, user.ToData())
+	if err != nil {
+		return User{}, errors.Join(ErrUserGeneric, err)
+	}
+
+	return User{}.FromData(data), nil
+}
+
+func (us *userService) DeleteUser(ctx context.Context, id string) (User, error) {
+	ctx, span := us.monitor.StartSpan(ctx, "userService.DeleteUser")
+	defer span.End()
+
+	existing, err := us.GetUserById(ctx, id)
+	if err != nil {
+		return User{}, err
+	}
+
+	existing.TrackingStatus = TrackingStatusDisabled
+
+	data, err := us.repository.UpdateUser(ctx, existing.ToData())
 	if err != nil {
 		return User{}, errors.Join(ErrUserGeneric, err)
 	}

@@ -70,6 +70,18 @@ func (group *Group) UpdateGroup(request api.UpdateGroupRequest) (api.UpdateGroup
 	return response, nil
 }
 
+func (group *Group) DeleteGroup(id string) (api.DeleteGroupResponse, error) {
+	url := fmt.Sprintf("%s/%s", group.getBaseUrl(), id)
+	var response api.DeleteGroupResponse
+	err := deleteWithHeaders(url, makeHeadersFromConfig(group.config), map[string]error{
+		api.ErrorCodeGroupNotFound: ErrGroupNotFound,
+	}, &response)
+	if err != nil {
+		return api.DeleteGroupResponse{}, err
+	}
+	return response, nil
+}
+
 func (group *Group) getBaseUrl() string {
 	return fmt.Sprintf("%s/%s", group.client.GetV1Url(), group.prefix)
 }

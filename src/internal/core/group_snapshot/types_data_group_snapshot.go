@@ -13,6 +13,7 @@ type GroupHiscoreSnapshotData struct {
 	Members         []GroupMemberSnapshotData `bson:"members"`
 	Skills          []GroupSkillSnapshotData  `bson:"skills"`
 	Neighbours      []GroupNeighbourData      `bson:"neighbours"`
+	Status          string                    `bson:"status,omitempty"`
 }
 
 type GroupNeighbourData struct {

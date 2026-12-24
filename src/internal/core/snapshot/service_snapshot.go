@@ -3,6 +3,7 @@ package snapshot
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/user"
@@ -32,6 +33,8 @@ type SnapshotService interface {
 	GetAllSnapshotsForUser(ctx context.Context, userId string) ([]HiscoreSnapshot, error)
 	GetSnapshotForUserNearestTimestamp(ctx context.Context, userId string, timestamp int64) (HiscoreSnapshot, error)
 	GetLatestSnapshotForUser(ctx context.Context, userId string) (HiscoreSnapshot, error)
+	DeleteSnapshot(ctx context.Context, id string) (HiscoreSnapshot, error)
+	UpdateSkill(ctx context.Context, id string, activityType ActivityType, level *int, experience *int, rank *int) (HiscoreSnapshot, error)
 }
 
 type snapshotService struct {
@@ -203,6 +206,72 @@ func (ss *snapshotService) GetLatestSnapshotForUser(ctx context.Context, userId 
 		return HiscoreSnapshot{}, errors.Join(ErrSnapshotGeneric, err)
 	}
 	return HiscoreSnapshot{}.FromData(data), nil
+}
+
+func (ss *snapshotService) DeleteSnapshot(ctx context.Context, id string) (HiscoreSnapshot, error) {
+	ctx, span := ss.monitor.StartSpan(ctx, "snapshotService.DeleteSnapshot")
+	defer span.End()
+
+	data, err := ss.repository.GetSnapshotById(ctx, id)
+	if err != nil {
+		if errors.Is(err, database.ErrNotFound) {
+			return HiscoreSnapshot{}, ErrSnapshotNotFound
+		}
+		return HiscoreSnapshot{}, errors.Join(ErrSnapshotGeneric, err)
+	}
+
+	existing := HiscoreSnapshot{}.FromData(data)
+	existing.Status = SnapshotStatusDeleted
+
+	updated, err := ss.repository.UpdateSnapshot(ctx, existing.ToData())
+	if err != nil {
+		return HiscoreSnapshot{}, errors.Join(ErrSnapshotGeneric, err)
+	}
+
+	return HiscoreSnapshot{}.FromData(updated), nil
+}
+
+func (ss *snapshotService) UpdateSkill(ctx context.Context, id string, activityType ActivityType, level *int, experience *int, rank *int) (HiscoreSnapshot, error) {
+	ctx, span := ss.monitor.StartSpan(ctx, "snapshotService.UpdateSkill")
+	defer span.End()
+
+	data, err := ss.repository.GetSnapshotById(ctx, id)
+	if err != nil {
+		if errors.Is(err, database.ErrNotFound) {
+			return HiscoreSnapshot{}, ErrSnapshotNotFound
+		}
+		return HiscoreSnapshot{}, errors.Join(ErrSnapshotGeneric, err)
+	}
+
+	existing := HiscoreSnapshot{}.FromData(data)
+
+	found := false
+	for i := range existing.Skills {
+		if existing.Skills[i].ActivityType != activityType {
+			continue
+		}
+		found = true
+		if level != nil {
+			existing.Skills[i].Level = *level
+		}
+		if experience != nil {
+			existing.Skills[i].Experience = *experience
+		}
+		if rank != nil {
+			existing.Skills[i].Rank = *rank
+		}
+	}
+
+	if !found {
+		return HiscoreSnapshot{}, errors.Join(ErrSnapshotValidation, fmt.Errorf("%q is not a skill on this snapshot", activityType))
+	}
+
+	updated, err := ss.repository.UpdateSnapshot(ctx, existing.ToData())
+	if err != nil {
+		return HiscoreSnapshot{}, errors.Join(ErrSnapshotGeneric, err)
+	}
+
+	return HiscoreSnapshot{}.FromData(updated), nil
 }
 
 func validateSnapshotInterval(startTime, endTime time.Time) (time.Time, time.Time, error) {
