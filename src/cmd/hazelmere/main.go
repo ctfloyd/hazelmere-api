@@ -2,12 +2,12 @@ package main
 
 import (
 	"fmt"
-	"os"
-
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/backfill"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/dump"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/fix"
+	groupcli "github.com/ctfloyd/hazelmere-api/src/internal/cli/group"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/serve"
+	"os"
 )
 
 const usage = `hazelmere - Hazelmere API CLI
@@ -22,6 +22,10 @@ Commands:
   backfill snapshots   Backfill snapshots from Wise Old Man
   backfill discord-channel  Assign the default Discord channel to users missing one
   fix snapshot-xp      Fix snapshot experience change values
+  group add            Track a new group ironman group
+  group list           List tracked groups and their latest rank
+  group goal           Queue a goal for a group
+  group goals          List a group's goals
 
 Options:
   -h, --help           Show this help message
@@ -46,23 +50,20 @@ func main() {
 
 	cmd := os.Args[1]
 
-	// Handle help flags
 	if cmd == "-h" || cmd == "--help" || cmd == "help" {
 		fmt.Print(usage)
 		os.Exit(0)
 	}
 
-	// Parse global flags and get remaining args
 	args := os.Args[2:]
 	configPath := "config/dev.json"
 
-	// Extract config flag if present
 	var filteredArgs []string
 	for i := 0; i < len(args); i++ {
 		if args[i] == "-c" || args[i] == "--config" {
 			if i+1 < len(args) {
 				configPath = args[i+1]
-				i++ // Skip next arg
+				i++
 			} else {
 				fmt.Fprintf(os.Stderr, "Error: %s requires a path argument\n", args[i])
 				os.Exit(1)
@@ -72,7 +73,6 @@ func main() {
 		}
 	}
 
-	// Route to subcommand
 	var err error
 	switch cmd {
 	case "serve":
@@ -116,6 +116,29 @@ func main() {
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown fix subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: snapshot-xp")
+			os.Exit(1)
+		}
+
+	case "group":
+		if len(filteredArgs) < 1 {
+			fmt.Fprintln(os.Stderr, "Error: group requires a subcommand (add, list, goal, goals)")
+			fmt.Fprintln(os.Stderr, "Usage: hazelmere group <add|list|goal|goals>")
+			os.Exit(1)
+		}
+		subcmd := filteredArgs[0]
+		subargs := filteredArgs[1:]
+		switch subcmd {
+		case "add":
+			err = groupcli.RunAdd(configPath, subargs)
+		case "list":
+			err = groupcli.RunList(configPath, subargs)
+		case "goal":
+			err = groupcli.RunGoal(configPath, subargs)
+		case "goals":
+			err = groupcli.RunGoals(configPath, subargs)
+		default:
+			fmt.Fprintf(os.Stderr, "Error: unknown group subcommand: %s\n", subcmd)
+			fmt.Fprintln(os.Stderr, "Available: add, list, goal, goals")
 			os.Exit(1)
 		}
 
