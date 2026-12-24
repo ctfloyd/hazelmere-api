@@ -35,7 +35,7 @@
   },
   "otel": {
     "enabled": true,
-    "serviceName": "hazelmere",
+    "serviceName": "hazelmere-api",
     "serviceNamespace": "hazelmere",
     "endpoint": "https://otlp-gateway-prod-us-east-2.grafana.net/otlp",
     "authHeader": "{{OTEL_AUTH}}"

@@ -18,7 +18,7 @@ type Monitor struct {
 // New creates a new Monitor with the given logger.
 func New(logger hz_logger.Logger) *Monitor {
 	return &Monitor{
-		tracer:  otel.Tracer("hazelmere"),
+		tracer:  otel.Tracer("hazelmere-api"),
 		logger:  logger,
 		metrics: NewMetrics(),
 	}

@@ -50,6 +50,10 @@ func (r *fakeUserRepository) GetUsersWithTrackingEnabled(_ context.Context) ([]U
 	return r.GetAllUsers(context.Background())
 }
 
+func (r *fakeUserRepository) CountUsersWithTrackingEnabled(_ context.Context) (int64, error) {
+	return int64(len(r.usersById)), nil
+}
+
 func (r *fakeUserRepository) CreateUser(_ context.Context, u UserData) (UserData, error) {
 	r.usersById[u.Id] = u
 	return u, nil

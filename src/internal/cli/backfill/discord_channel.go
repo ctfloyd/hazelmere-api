@@ -29,6 +29,7 @@ func RunDiscordChannel(configPath string, args []string) error {
 		config.ValueOrPanic("mongo.connection.host"),
 		config.ValueOrPanic("mongo.connection.username"),
 		config.ValueOrPanic("mongo.connection.password"),
+		nil,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to connect to MongoDB: %w", err)
