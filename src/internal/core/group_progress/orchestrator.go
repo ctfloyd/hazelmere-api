@@ -146,6 +146,8 @@ func (o *groupProgressOrchestrator) GetProgress(ctx context.Context, groupId str
 		}
 	}
 
+	attachNeighbourMovement(&progress, baseline, current, progress.HasBaseline)
+
 	if err := o.attachGoals(ctx, &progress, current); err != nil {
 		return api.GroupProgress{}, err
 	}

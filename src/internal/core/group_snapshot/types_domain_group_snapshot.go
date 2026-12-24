@@ -19,6 +19,14 @@ type GroupHiscoreSnapshot struct {
 	Prestiged       bool
 	Members         []GroupMemberSnapshot
 	Skills          []GroupSkillSnapshot
+	Neighbours      []GroupNeighbour
+}
+
+type GroupNeighbour struct {
+	Rank            int
+	Name            string
+	TotalLevel      int
+	TotalExperience int64
 }
 
 type GroupMemberSnapshot struct {
@@ -67,6 +75,16 @@ func (s GroupHiscoreSnapshot) ToAPI() api.GroupHiscoreSnapshot {
 		}
 	}
 
+	neighbours := make([]api.GroupNeighbour, len(s.Neighbours))
+	for i := range s.Neighbours {
+		neighbours[i] = api.GroupNeighbour{
+			Rank:            s.Neighbours[i].Rank,
+			Name:            s.Neighbours[i].Name,
+			TotalLevel:      s.Neighbours[i].TotalLevel,
+			TotalExperience: s.Neighbours[i].TotalExperience,
+		}
+	}
+
 	return api.GroupHiscoreSnapshot{
 		Id:              s.Id,
 		GroupId:         s.GroupId,
@@ -77,6 +95,7 @@ func (s GroupHiscoreSnapshot) ToAPI() api.GroupHiscoreSnapshot {
 		Prestiged:       s.Prestiged,
 		Members:         members,
 		Skills:          skills,
+		Neighbours:      neighbours,
 	}
 }
 
@@ -100,6 +119,16 @@ func (GroupHiscoreSnapshot) FromAPI(snapshot api.GroupHiscoreSnapshot) GroupHisc
 		}
 	}
 
+	neighbours := make([]GroupNeighbour, len(snapshot.Neighbours))
+	for i := range snapshot.Neighbours {
+		neighbours[i] = GroupNeighbour{
+			Rank:            snapshot.Neighbours[i].Rank,
+			Name:            snapshot.Neighbours[i].Name,
+			TotalLevel:      snapshot.Neighbours[i].TotalLevel,
+			TotalExperience: snapshot.Neighbours[i].TotalExperience,
+		}
+	}
+
 	return GroupHiscoreSnapshot{
 		Id:              snapshot.Id,
 		GroupId:         snapshot.GroupId,
@@ -110,6 +139,7 @@ func (GroupHiscoreSnapshot) FromAPI(snapshot api.GroupHiscoreSnapshot) GroupHisc
 		Prestiged:       snapshot.Prestiged,
 		Members:         members,
 		Skills:          skills,
+		Neighbours:      neighbours,
 	}
 }
 
@@ -133,6 +163,16 @@ func (s GroupHiscoreSnapshot) ToData() GroupHiscoreSnapshotData {
 		}
 	}
 
+	neighbours := make([]GroupNeighbourData, len(s.Neighbours))
+	for i := range s.Neighbours {
+		neighbours[i] = GroupNeighbourData{
+			Rank:            s.Neighbours[i].Rank,
+			Name:            s.Neighbours[i].Name,
+			TotalLevel:      s.Neighbours[i].TotalLevel,
+			TotalExperience: s.Neighbours[i].TotalExperience,
+		}
+	}
+
 	return GroupHiscoreSnapshotData{
 		Id:              s.Id,
 		GroupId:         s.GroupId,
@@ -143,6 +183,7 @@ func (s GroupHiscoreSnapshot) ToData() GroupHiscoreSnapshotData {
 		Prestiged:       s.Prestiged,
 		Members:         members,
 		Skills:          skills,
+		Neighbours:      neighbours,
 	}
 }
 
@@ -166,6 +207,16 @@ func (GroupHiscoreSnapshot) FromData(data GroupHiscoreSnapshotData) GroupHiscore
 		}
 	}
 
+	neighbours := make([]GroupNeighbour, len(data.Neighbours))
+	for i := range data.Neighbours {
+		neighbours[i] = GroupNeighbour{
+			Rank:            data.Neighbours[i].Rank,
+			Name:            data.Neighbours[i].Name,
+			TotalLevel:      data.Neighbours[i].TotalLevel,
+			TotalExperience: data.Neighbours[i].TotalExperience,
+		}
+	}
+
 	return GroupHiscoreSnapshot{
 		Id:              data.Id,
 		GroupId:         data.GroupId,
@@ -176,6 +227,7 @@ func (GroupHiscoreSnapshot) FromData(data GroupHiscoreSnapshotData) GroupHiscore
 		Prestiged:       data.Prestiged,
 		Members:         members,
 		Skills:          skills,
+		Neighbours:      neighbours,
 	}
 }
 
