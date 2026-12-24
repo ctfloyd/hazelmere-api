@@ -51,9 +51,8 @@ func (gg *GroupGoal) CreateGoal(groupId string, request api.CreateGroupGoalReque
 	return response, nil
 }
 
-func (gg *GroupGoal) UpdateTargetGroupRank(goalId string, targetRank int) (api.UpdateGroupGoalResponse, error) {
-	url := fmt.Sprintf("%s/goal/%s/target-rank", gg.getBaseUrl(), goalId)
-	request := api.UpdateGroupGoalTargetRankRequest{TargetGroupRank: targetRank}
+func (gg *GroupGoal) UpdateTarget(goalId string, request api.UpdateGroupGoalTargetRequest) (api.UpdateGroupGoalResponse, error) {
+	url := fmt.Sprintf("%s/goal/%s/target", gg.getBaseUrl(), goalId)
 	var response api.UpdateGroupGoalResponse
 	err := gg.client.PatchWithHeaders(url, makeHeadersFromConfig(gg.config), request, &response)
 	if err != nil {

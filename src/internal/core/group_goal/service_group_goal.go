@@ -12,6 +12,12 @@ import (
 	"github.com/google/uuid"
 )
 
+type TargetObservation struct {
+	GroupRank        int
+	HolderName       string
+	HolderTotalLevel int
+}
+
 var ErrGoalGeneric = errors.New("an error occurred while performing the group goal operation")
 var ErrGoalNotFound = errors.New("group goal not found")
 var ErrGoalValidation = errors.New("group goal is invalid")
@@ -29,7 +35,7 @@ type GroupGoalService interface {
 	Activate(ctx context.Context, goal GroupGoal, rank int, snapshotId string, at time.Time) (GroupGoal, error)
 	MarkAchieved(ctx context.Context, goal GroupGoal, rank int, snapshotId string, at time.Time) (GroupGoal, error)
 	MarkAnnounced(ctx context.Context, id string) (GroupGoal, error)
-	UpdateTargetGroupRank(ctx context.Context, id string, targetRank int) (GroupGoal, error)
+	UpdateTarget(ctx context.Context, id string, target TargetObservation) (GroupGoal, error)
 }
 
 type groupGoalService struct {
@@ -201,8 +207,8 @@ func (s *groupGoalService) MarkAnnounced(ctx context.Context, id string) (GroupG
 	return s.GetGoalById(ctx, id)
 }
 
-func (s *groupGoalService) UpdateTargetGroupRank(ctx context.Context, id string, targetRank int) (GroupGoal, error) {
-	ctx, span := s.monitor.StartSpan(ctx, "groupGoalService.UpdateTargetGroupRank")
+func (s *groupGoalService) UpdateTarget(ctx context.Context, id string, target TargetObservation) (GroupGoal, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupGoalService.UpdateTarget")
 	defer span.End()
 
 	goal, err := s.GetGoalById(ctx, id)
@@ -210,11 +216,21 @@ func (s *groupGoalService) UpdateTargetGroupRank(ctx context.Context, id string,
 		return GroupGoal{}, err
 	}
 
-	if goal.Type != GoalTypeGroup {
-		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("only a group goal has a target group rank"))
+	if target.GroupRank > 0 {
+		if goal.Type != GoalTypeGroup {
+			return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("only a group goal has a target group rank"))
+		}
+		goal.TargetGroupRank = target.GroupRank
 	}
 
-	goal.TargetGroupRank = targetRank
+	if target.HolderName != "" {
+		goal.TargetHolderName = target.HolderName
+	}
+
+	if target.HolderTotalLevel > 0 {
+		goal.TargetHolderTotalLevel = target.HolderTotalLevel
+	}
+
 	goal.TargetGroupRankObservedAt = time.Now()
 
 	return s.save(ctx, goal)

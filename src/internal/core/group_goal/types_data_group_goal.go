@@ -10,6 +10,8 @@ type GroupGoalData struct {
 	TargetGroupName           string    `bson:"targetGroupName"`
 	TargetGroupRank           int       `bson:"targetGroupRank"`
 	TargetGroupRankObservedAt time.Time `bson:"targetGroupRankObservedAt"`
+	TargetHolderName          string    `bson:"targetHolderName"`
+	TargetHolderTotalLevel    int       `bson:"targetHolderTotalLevel"`
 	Status                    string    `bson:"status"`
 	Sequence                  int       `bson:"sequence"`
 	CreatedAt                 time.Time `bson:"createdAt"`

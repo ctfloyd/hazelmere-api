@@ -36,6 +36,8 @@ type GroupProgress struct {
 
 	PositionsToGoal int `json:"positionsToGoal,omitempty"`
 
+	LevelsToGoal int `json:"levelsToGoal,omitempty"`
+
 	Achievements []GroupGoalAchievement `json:"achievements,omitempty"`
 }
 

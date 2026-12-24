@@ -24,6 +24,7 @@ Commands:
   backfill snapshots   Backfill snapshots from Wise Old Man
   backfill discord-channel  Assign the default Discord channel to users missing one
   backfill message-status   Give users without a message status the default
+  backfill goal-target-holder  Add holder fields to goals that predate them
   fix snapshot-xp      Fix snapshot experience change values
   group add            Track a new group ironman group
   group list           List tracked groups and their latest rank
@@ -103,6 +104,8 @@ func main() {
 			err = backfill.RunDiscordChannel(configPath, subargs)
 		case "message-status":
 			err = backfill.RunMessageStatus(configPath, subargs)
+		case "goal-target-holder":
+			err = backfill.RunGoalTargetHolder(configPath, subargs)
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown backfill subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: deltas, snapshots, discord-channel")
