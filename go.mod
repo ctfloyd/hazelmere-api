@@ -3,7 +3,7 @@ module github.com/ctfloyd/hazelmere-api
 go 1.27.5
 
 require (
-	github.com/ctfloyd/hazelmere-commons v0.0.23-0.20261224004037-1e5bfa12ecf8
+	github.com/ctfloyd/hazelmere-commons v0.0.24-0.20261224005015-b0d3235bac79
 	github.com/ctfloyd/hazelmere-worker v0.0.14
 	github.com/go-chi/chi/v5 v5.2.3
 	github.com/google/uuid v1.6.0
