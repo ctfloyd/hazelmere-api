@@ -113,3 +113,24 @@ func TestTokenEnvVarForEnv(t *testing.T) {
 		t.Fatalf("expected HAZELMERE_API_TOKEN_PROD, got %q", got)
 	}
 }
+
+func TestHostResolutionReportsWhenItFellBackToADefault(t *testing.T) {
+	t.Setenv(HostEnvVar, "")
+
+	if _, defaulted := HostResolution(DefaultEnv, "https://explicit.example"); defaulted {
+		t.Fatal("expected an explicit host not to count as defaulted")
+	}
+
+	host, defaulted := HostResolution(DefaultEnv, "")
+	if !defaulted {
+		t.Fatal("expected the dev default to be reported as defaulted")
+	}
+	if host != hostDefaults[DefaultEnv] {
+		t.Fatalf("expected the dev default host, got %q", host)
+	}
+
+	t.Setenv(HostEnvVar, "https://from.env")
+	if host, defaulted := HostResolution(DefaultEnv, ""); defaulted || host != "https://from.env" {
+		t.Fatalf("expected $%s to win and not count as defaulted, got %q/%v", HostEnvVar, host, defaulted)
+	}
+}
