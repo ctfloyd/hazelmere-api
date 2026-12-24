@@ -8,6 +8,7 @@ import (
 	"os/signal"
 
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/delta"
+	"github.com/ctfloyd/hazelmere-api/src/internal/core/group"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/health"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/hiscore"
 	"github.com/ctfloyd/hazelmere-api/src/internal/core/snapshot"
@@ -28,7 +29,6 @@ func Run(configPath string, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	// Use environment-based config if no explicit config path provided
 	effectiveConfigPath, environment := resolveConfigPath(configPath)
 
 	config := hz_config.NewConfigFromPath(effectiveConfigPath)
@@ -39,7 +39,6 @@ func Run(configPath string, args []string) error {
 	logger := hz_logger.NewZeroLogAdapater(hz_logger.LogLevelFromString(config.ValueOrPanic("log.level")))
 	logger.InfoArgs(ctx, "Starting Hazelmere API server (environment: %s)", environment)
 
-	// Initialize OpenTelemetry
 	otelCfg := initialize.OtelConfig{
 		Enabled: config.BoolValueOrPanic("otel.enabled"),
 	}
@@ -81,14 +80,10 @@ func Run(configPath string, args []string) error {
 	return nil
 }
 
-// resolveConfigPath determines the config file path and environment name
 func resolveConfigPath(explicitPath string) (configPath string, environment string) {
-	// Check ENVIRONMENT env var
 	env := os.Getenv("ENVIRONMENT")
 
-	// If an explicit path was provided via -c flag, use it
 	if explicitPath != "config/dev.json" {
-		// Try to infer environment from path
 		if env != "" {
 			return explicitPath, env
 		}
@@ -106,7 +101,6 @@ func resolveConfigPath(explicitPath string) (configPath string, environment stri
 func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_config.Config, router *chi.Mux, client *mongo.Client, environment string) error {
 	dbName := config.ValueOrPanic("mongo.database.name")
 
-	// Create the monitor (tracer + logger + metrics)
 	mon := monitor.New(logger)
 
 	f := database.NewMongoFactory(client, database.MongoFactoryConfig{
@@ -114,6 +108,7 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 		SnapshotCollectionName: config.ValueOrPanic("mongo.database.collections.snapshot"),
 		UserCollectionName:     config.ValueOrPanic("mongo.database.collections.user"),
 		DeltaCollectionName:    config.ValueOrPanic("mongo.database.collections.delta"),
+		GroupCollectionName:    config.ValueOrPanic("mongo.database.collections.group"),
 	})
 
 	userCollection := f.NewUserCollection()
@@ -122,26 +117,28 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	userService := user.NewUserService(mon, userRepo, userValidator)
 	userHandler := handler.NewUserHandler(mon, userService)
 
-	// Initialize delta components with cache
+	groupCollection := f.NewGroupCollection()
+	groupRepo := group.NewGroupRepository(groupCollection, mon)
+	groupValidator := group.NewGroupValidator()
+	groupService := group.NewGroupService(mon, groupRepo, groupValidator)
+	groupHandler := handler.NewGroupHandler(mon, groupService)
+
 	deltaCollection := f.NewDeltaCollection()
 	deltaRepo := delta.NewDeltaRepository(deltaCollection, mon)
 	deltaCache := delta.NewDeltaCache()
 	deltaService := delta.NewDeltaService(mon, deltaRepo, deltaCache, userRepo)
 	deltaHandler := handler.NewDeltaHandler(mon, deltaService)
 
-	// Initialize snapshot components
 	snapshotCollection := f.NewSnapshotCollection()
 	snapshotRepo := snapshot.NewSnapshotRepository(snapshotCollection, mon)
 	snapshotValidator := snapshot.NewSnapshotValidator()
 	snapshotService := snapshot.NewSnapshotService(mon, snapshotRepo, snapshotValidator, userRepo)
 
-	// Initialize orchestrator (coordinates snapshot and delta creation in transactions)
 	txManager := database.NewTransactionManager(client, false)
 	orchestrator := hiscore.NewHiscoreOrchestrator(mon, snapshotService, deltaService, txManager)
 
 	snapshotHandler := handler.NewSnapshotHandler(mon, snapshotService, orchestrator)
 
-	// Prime delta cache
 	logger.Info(ctx, "Priming delta cache...")
 	if err := deltaService.PrimeCache(ctx); err != nil {
 		logger.ErrorArgs(ctx, "Failed to prime delta cache: %v", err)
@@ -151,7 +148,6 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	workerService := worker.NewWorkerService(mon, workerClient, snapshotService)
 	workerHandler := handler.NewWorkerHandler(mon, workerService)
 
-	// Initialize health service with MongoDB client for deep health checks
 	healthService := health.NewService(client, dbName, environment)
 	healthHandler := handler.NewHealthHandler(mon, healthService)
 
@@ -162,7 +158,7 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	)
 
 	logger.Info(ctx, "Registering routes")
-	handlers := []handler.HazelmereHandler{healthHandler, snapshotHandler, userHandler, workerHandler, deltaHandler}
+	handlers := []handler.HazelmereHandler{healthHandler, snapshotHandler, userHandler, workerHandler, deltaHandler, groupHandler}
 	for i := 0; i < len(handlers); i++ {
 		handlers[i].RegisterRoutes(router, handler.ApiVersionV1, authorizer)
 	}

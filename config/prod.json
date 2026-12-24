@@ -22,7 +22,8 @@
       "collections": {
         "snapshot": "snapshot",
         "user": "user",
-        "delta": "delta"
+        "delta": "delta",
+        "group": "group"
       }
     }
   },

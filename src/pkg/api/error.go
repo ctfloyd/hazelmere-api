@@ -10,4 +10,7 @@ const (
 	ErrorCodeRunescapeNameAlreadyTracked = "RUNESCAPE_NAME_ALREADY_TRACKED"
 	ErrorCodeHiscoreTimeout              = "OSRS_HISCORE_TIMEOUT"
 	ErrorCodeUnauthorized                = "UNAUTHORIZED"
+	ErrorCodeGroupNotFound               = "GROUP_NOT_FOUND"
+	ErrorCodeInvalidGroup                = "INVALID_GROUP"
+	ErrorCodeGroupAlreadyTracked         = "GROUP_ALREADY_TRACKED"
 )
