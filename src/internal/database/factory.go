@@ -3,11 +3,12 @@ package database
 import "go.mongodb.org/mongo-driver/v2/mongo"
 
 type MongoFactoryConfig struct {
-	DatabaseName           string
-	SnapshotCollectionName string
-	UserCollectionName     string
-	DeltaCollectionName    string
-	GroupCollectionName    string
+	DatabaseName                string
+	SnapshotCollectionName      string
+	UserCollectionName          string
+	DeltaCollectionName         string
+	GroupCollectionName         string
+	GroupSnapshotCollectionName string
 }
 
 type MongoFactory struct {
@@ -36,4 +37,8 @@ func (mf *MongoFactory) NewDeltaCollection() *mongo.Collection {
 
 func (mf *MongoFactory) NewGroupCollection() *mongo.Collection {
 	return mf.client.Database(mf.config.DatabaseName).Collection(mf.config.GroupCollectionName)
+}
+
+func (mf *MongoFactory) NewGroupSnapshotCollection() *mongo.Collection {
+	return mf.client.Database(mf.config.DatabaseName).Collection(mf.config.GroupSnapshotCollectionName)
 }

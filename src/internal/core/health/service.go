@@ -10,7 +10,6 @@ import (
 	"go.opentelemetry.io/otel"
 )
 
-
 // DependencyStatus represents the health status of a single dependency
 type DependencyStatus struct {
 	Name    string `json:"name"`

@@ -23,7 +23,8 @@
         "snapshot": "snapshot",
         "user": "user",
         "delta": "delta",
-        "group": "group"
+        "group": "group",
+        "groupSnapshot": "group_snapshot"
       }
     }
   },

@@ -14,9 +14,11 @@ type Hazelmere struct {
 	Snapshot *Snapshot
 	User     *User
 	Group    *Group
-	Worker   *Worker
-	Delta    *Delta
-	Config   HazelmereConfig
+
+	GroupSnapshot *GroupSnapshot
+	Worker        *Worker
+	Delta         *Delta
+	Config        HazelmereConfig
 }
 
 type HazelmereConfig struct {
@@ -35,11 +37,12 @@ func NewHazelmere(client *hz_client.HttpClient, config HazelmereConfig) (*Hazelm
 	client.AddErrorMappings(mappings)
 
 	return &Hazelmere{
-		Snapshot: newSnapshot(client, config),
-		User:     newUser(client, config),
-		Group:    newGroup(client, config),
-		Worker:   newWorker(client, config),
-		Delta:    newDelta(client, config),
-		Config:   config,
+		Snapshot:      newSnapshot(client, config),
+		User:          newUser(client, config),
+		Group:         newGroup(client, config),
+		GroupSnapshot: newGroupSnapshot(client, config),
+		Worker:        newWorker(client, config),
+		Delta:         newDelta(client, config),
+		Config:        config,
 	}, nil
 }
