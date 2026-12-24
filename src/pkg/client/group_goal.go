@@ -71,6 +71,36 @@ func (gg *GroupGoal) Announce(goalId string) (api.AnnounceGroupGoalResponse, err
 	return response, nil
 }
 
+func (gg *GroupGoal) Cancel(goalId string) (api.CancelGroupGoalResponse, error) {
+	url := fmt.Sprintf("%s/goal/%s/cancel", gg.getBaseUrl(), goalId)
+	var response api.CancelGroupGoalResponse
+	err := gg.client.PostWithHeaders(url, makeHeadersFromConfig(gg.config), struct{}{}, &response)
+	if err != nil {
+		return api.CancelGroupGoalResponse{}, err
+	}
+	return response, nil
+}
+
+func (gg *GroupGoal) Reorder(goalId string, request api.ReorderGroupGoalRequest) (api.ReorderGroupGoalResponse, error) {
+	url := fmt.Sprintf("%s/goal/%s/sequence", gg.getBaseUrl(), goalId)
+	var response api.ReorderGroupGoalResponse
+	err := gg.client.PatchWithHeaders(url, makeHeadersFromConfig(gg.config), request, &response)
+	if err != nil {
+		return api.ReorderGroupGoalResponse{}, err
+	}
+	return response, nil
+}
+
+func (gg *GroupGoal) Retarget(goalId string, request api.RetargetGroupGoalRequest) (api.RetargetGroupGoalResponse, error) {
+	url := fmt.Sprintf("%s/goal/%s", gg.getBaseUrl(), goalId)
+	var response api.RetargetGroupGoalResponse
+	err := gg.client.PatchWithHeaders(url, makeHeadersFromConfig(gg.config), request, &response)
+	if err != nil {
+		return api.RetargetGroupGoalResponse{}, err
+	}
+	return response, nil
+}
+
 func (gg *GroupGoal) getBaseUrl() string {
 	return fmt.Sprintf("%s/%s", gg.client.GetV1Url(), gg.prefix)
 }

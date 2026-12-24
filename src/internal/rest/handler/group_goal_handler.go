@@ -35,6 +35,9 @@ func (h *GroupGoalHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, auth
 				secure.Post(fmt.Sprintf("/v1/group/{groupId:%s}/goal", hz_handler.RegexUuid), h.CreateGoal)
 				secure.Patch(fmt.Sprintf("/v1/group/goal/{goalId:%s}/target", hz_handler.RegexUuid), h.UpdateTarget)
 				secure.Post(fmt.Sprintf("/v1/group/goal/{goalId:%s}/announce", hz_handler.RegexUuid), h.Announce)
+				secure.Post(fmt.Sprintf("/v1/group/goal/{goalId:%s}/cancel", hz_handler.RegexUuid), h.Cancel)
+				secure.Patch(fmt.Sprintf("/v1/group/goal/{goalId:%s}/sequence", hz_handler.RegexUuid), h.Reorder)
+				secure.Patch(fmt.Sprintf("/v1/group/goal/{goalId:%s}", hz_handler.RegexUuid), h.Retarget)
 			})
 		})
 	}
@@ -116,6 +119,65 @@ func (h *GroupGoalHandler) Announce(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hz_handler.Ok(w, api.AnnounceGroupGoalResponse{Goal: goal.ToAPI()})
+}
+
+func (h *GroupGoalHandler) Cancel(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupGoalHandler.Cancel")
+	defer span.End()
+
+	goalId := chi.URLParam(r, "goalId")
+
+	goal, err := h.service.Cancel(ctx, goalId)
+	if err != nil {
+		h.writeError(w, r, err, goalId)
+		return
+	}
+
+	hz_handler.Ok(w, api.CancelGroupGoalResponse{Goal: goal.ToAPI()})
+}
+
+func (h *GroupGoalHandler) Reorder(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupGoalHandler.Reorder")
+	defer span.End()
+
+	goalId := chi.URLParam(r, "goalId")
+
+	var request api.ReorderGroupGoalRequest
+	if ok := hz_handler.ReadBody(w, r, &request); !ok {
+		h.monitor.Logger().Warn(ctx, "Failed to read request body for reorder group goal")
+		hz_handler.Error(w, service_error.BadRequest, "Request body could not be read.")
+		return
+	}
+
+	goal, err := h.service.Reorder(ctx, goalId, request.Sequence)
+	if err != nil {
+		h.writeError(w, r, err, goalId)
+		return
+	}
+
+	hz_handler.Ok(w, api.ReorderGroupGoalResponse{Goal: goal.ToAPI()})
+}
+
+func (h *GroupGoalHandler) Retarget(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupGoalHandler.Retarget")
+	defer span.End()
+
+	goalId := chi.URLParam(r, "goalId")
+
+	var request api.RetargetGroupGoalRequest
+	if ok := hz_handler.ReadBody(w, r, &request); !ok {
+		h.monitor.Logger().Warn(ctx, "Failed to read request body for retarget group goal")
+		hz_handler.Error(w, service_error.BadRequest, "Request body could not be read.")
+		return
+	}
+
+	goal, err := h.service.Retarget(ctx, goalId, request.TargetRank, request.TargetGroupName)
+	if err != nil {
+		h.writeError(w, r, err, goalId)
+		return
+	}
+
+	hz_handler.Ok(w, api.RetargetGroupGoalResponse{Goal: goal.ToAPI()})
 }
 
 func (h *GroupGoalHandler) writeError(w http.ResponseWriter, r *http.Request, err error, subject string) {

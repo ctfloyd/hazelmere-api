@@ -147,3 +147,24 @@ type UpdateGroupGoalResponse struct {
 type AnnounceGroupGoalResponse struct {
 	Goal GroupGoal `json:"goal"`
 }
+
+type CancelGroupGoalResponse struct {
+	Goal GroupGoal `json:"goal"`
+}
+
+type ReorderGroupGoalRequest struct {
+	Sequence int `json:"sequence"`
+}
+
+type ReorderGroupGoalResponse struct {
+	Goal GroupGoal `json:"goal"`
+}
+
+type RetargetGroupGoalRequest struct {
+	TargetRank      int    `json:"targetRank"`
+	TargetGroupName string `json:"targetGroupName"`
+}
+
+type RetargetGroupGoalResponse struct {
+	Goal GroupGoal `json:"goal"`
+}
