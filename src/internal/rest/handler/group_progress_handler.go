@@ -45,14 +45,14 @@ func (h *GroupProgressHandler) GetProgress(w http.ResponseWriter, r *http.Reques
 
 	groupId := chi.URLParam(r, "groupId")
 
-	days, err := parseDaysParam(r, defaultProgressDays, maxProgressDays)
+	window, err := parseWindowParam(r, defaultProgressDays, maxProgressDays)
 	if err != nil {
-		h.monitor.Logger().WarnArgs(ctx, "Invalid days parameter for group progress: %v", err)
+		h.monitor.Logger().WarnArgs(ctx, "Invalid window parameter for group progress: %v", err)
 		hz_handler.Error(w, service_error.BadRequest, err.Error())
 		return
 	}
 
-	progress, err := h.orchestrator.GetProgress(ctx, groupId, time.Duration(days)*24*time.Hour)
+	progress, err := h.orchestrator.GetProgress(ctx, groupId, window)
 	if err != nil {
 		switch {
 		case errors.Is(err, group_progress.ErrGroupNotFound):

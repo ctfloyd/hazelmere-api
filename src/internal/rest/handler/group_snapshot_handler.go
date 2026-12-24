@@ -155,3 +155,33 @@ func parseDaysParam(r *http.Request, fallback int, max int) (int, error) {
 
 	return days, nil
 }
+
+func parseWindowParam(r *http.Request, fallbackDays int, maxDays int) (time.Duration, error) {
+	daysRaw := r.URL.Query().Get("days")
+	hoursRaw := r.URL.Query().Get("hours")
+
+	if daysRaw != "" && hoursRaw != "" {
+		return 0, fmt.Errorf("days and hours are mutually exclusive")
+	}
+
+	if hoursRaw != "" {
+		hours, err := strconv.Atoi(hoursRaw)
+		if err != nil {
+			return 0, fmt.Errorf("hours must be an integer")
+		}
+
+		maxHours := maxDays * 24
+		if hours < 1 || hours > maxHours {
+			return 0, fmt.Errorf("hours must be between 1 and %d", maxHours)
+		}
+
+		return time.Duration(hours) * time.Hour, nil
+	}
+
+	days, err := parseDaysParam(r, fallbackDays, maxDays)
+	if err != nil {
+		return 0, err
+	}
+
+	return time.Duration(days) * 24 * time.Hour, nil
+}

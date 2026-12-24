@@ -31,6 +31,16 @@ func (gp *GroupProgress) GetProgress(groupId string, days int) (api.GetGroupProg
 	return response, nil
 }
 
+func (gp *GroupProgress) GetProgressForWindow(groupId string, hours int) (api.GetGroupProgressResponse, error) {
+	url := fmt.Sprintf("%s/%s/progress?hours=%d", gp.getBaseUrl(), groupId, hours)
+	var response api.GetGroupProgressResponse
+	err := gp.client.GetWithHeaders(url, makeHeadersFromConfig(gp.config), &response)
+	if err != nil {
+		return api.GetGroupProgressResponse{}, err
+	}
+	return response, nil
+}
+
 func (gp *GroupProgress) getBaseUrl() string {
 	return fmt.Sprintf("%s/%s", gp.client.GetV1Url(), gp.prefix)
 }

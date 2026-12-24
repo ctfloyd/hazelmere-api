@@ -36,6 +36,10 @@ type GroupGoalService interface {
 	MarkAchieved(ctx context.Context, goal GroupGoal, rank int, snapshotId string, at time.Time) (GroupGoal, error)
 	MarkAnnounced(ctx context.Context, id string) (GroupGoal, error)
 	UpdateTarget(ctx context.Context, id string, target TargetObservation) (GroupGoal, error)
+
+	Cancel(ctx context.Context, id string) (GroupGoal, error)
+	Reorder(ctx context.Context, id string, targetSequence int) (GroupGoal, error)
+	Retarget(ctx context.Context, id string, targetRank int, targetGroupName string) (GroupGoal, error)
 }
 
 type groupGoalService struct {
@@ -234,6 +238,149 @@ func (s *groupGoalService) UpdateTarget(ctx context.Context, id string, target T
 	goal.TargetGroupRankObservedAt = time.Now()
 
 	return s.save(ctx, goal)
+}
+
+func (s *groupGoalService) Cancel(ctx context.Context, id string) (GroupGoal, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupGoalService.Cancel")
+	defer span.End()
+
+	goal, err := s.GetGoalById(ctx, id)
+	if err != nil {
+		return GroupGoal{}, err
+	}
+
+	if goal.IsFinished() {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("cannot cancel a goal that is already achieved or cancelled"))
+	}
+
+	goal.Status = GoalStatusCancelled
+
+	return s.save(ctx, goal)
+}
+
+func (s *groupGoalService) Reorder(ctx context.Context, id string, targetSequence int) (GroupGoal, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupGoalService.Reorder")
+	defer span.End()
+
+	goal, err := s.GetGoalById(ctx, id)
+	if err != nil {
+		return GroupGoal{}, err
+	}
+
+	if goal.IsFinished() {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("cannot reorder a goal that is already finished"))
+	}
+
+	siblings, err := s.GetGoalsForGroup(ctx, goal.GroupId)
+	if err != nil {
+		return GroupGoal{}, err
+	}
+
+	reordered := reorderGoals(siblings, id, targetSequence)
+
+	var result GroupGoal
+	found := false
+	for i := range reordered {
+		saved, err := s.save(ctx, reordered[i])
+		if err != nil {
+			return GroupGoal{}, err
+		}
+		if saved.Id == id {
+			result = saved
+			found = true
+		}
+	}
+
+	if !found {
+		return GroupGoal{}, ErrGoalNotFound
+	}
+
+	return result, nil
+}
+
+func (s *groupGoalService) Retarget(ctx context.Context, id string, targetRank int, targetGroupName string) (GroupGoal, error) {
+	ctx, span := s.monitor.StartSpan(ctx, "groupGoalService.Retarget")
+	defer span.End()
+
+	goal, err := s.GetGoalById(ctx, id)
+	if err != nil {
+		return GroupGoal{}, err
+	}
+
+	if goal.IsFinished() {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("cannot retarget a goal that is already finished"))
+	}
+
+	targetGroupName = strings.TrimSpace(targetGroupName)
+
+	if targetRank > 0 && targetGroupName != "" {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("targetRank and targetGroupName are mutually exclusive"))
+	}
+
+	if targetRank <= 0 && targetGroupName == "" {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, errors.New("retargeting a goal requires either a targetRank or a targetGroupName"))
+	}
+
+	updated := goal
+	if targetRank > 0 {
+		updated.Type = GoalTypePosition
+		updated.TargetRank = targetRank
+		updated.TargetGroupName = ""
+	} else {
+		updated.Type = GoalTypeGroup
+		updated.TargetGroupName = targetGroupName
+		updated.TargetRank = 0
+	}
+
+	if err := s.validator.ValidateGoal(updated); err != nil {
+		return GroupGoal{}, errors.Join(ErrGoalValidation, err)
+	}
+
+	updated.TargetGroupRank = 0
+	updated.TargetGroupRankObservedAt = time.Time{}
+	updated.TargetHolderName = ""
+	updated.TargetHolderTotalLevel = 0
+
+	return s.save(ctx, updated)
+}
+
+func reorderGoals(goals []GroupGoal, goalId string, targetSequence int) []GroupGoal {
+	index := -1
+	for i, goal := range goals {
+		if goal.Id == goalId {
+			index = i
+			break
+		}
+	}
+
+	if index == -1 {
+		return goals
+	}
+
+	moved := goals[index]
+
+	remaining := make([]GroupGoal, 0, len(goals)-1)
+	remaining = append(remaining, goals[:index]...)
+	remaining = append(remaining, goals[index+1:]...)
+
+	insertAt := targetSequence - 1
+	if insertAt < 0 {
+		insertAt = 0
+	}
+	if insertAt > len(remaining) {
+		insertAt = len(remaining)
+	}
+
+	reordered := make([]GroupGoal, 0, len(goals))
+	reordered = append(reordered, remaining[:insertAt]...)
+	reordered = append(reordered, moved)
+	reordered = append(reordered, remaining[insertAt:]...)
+
+	for i := range reordered {
+		reordered[i].Sequence = i + 1
+	}
+
+	return reordered
 }
 
 func (s *groupGoalService) save(ctx context.Context, goal GroupGoal) (GroupGoal, error) {
