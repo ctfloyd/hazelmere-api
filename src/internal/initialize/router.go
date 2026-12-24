@@ -18,7 +18,7 @@ func InitRouter(log hz_logger.Logger) *chi.Mux {
 	router.Use(chiWare.Recoverer)
 	router.Use(chiWare.RequestID)
 	router.Use(func(next http.Handler) http.Handler {
-		return otelhttp.NewMiddleware("hazelmere")(next)
+		return otelhttp.NewMiddleware("hazelmere-api")(next)
 	})
 	router.Use(chiRouteLabeler) // runs after otelhttp, adds route label
 	router.Use(hz_logger.NewMiddleware(log).Serve)

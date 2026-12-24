@@ -47,7 +47,7 @@ func NewService(mongoClient *mongo.Client, dbName string, environment string) *S
 // Check performs a deep health check of all dependencies
 // Returns the health response and whether the service is healthy (for HTTP status code)
 func (s *Service) Check(ctx context.Context) (HealthResponse, bool) {
-	ctx, span := otel.Tracer("hazelmere").Start(ctx, "Service.Check")
+	ctx, span := otel.Tracer("hazelmere-api").Start(ctx, "Service.Check")
 	defer span.End()
 
 	info := version.Get()

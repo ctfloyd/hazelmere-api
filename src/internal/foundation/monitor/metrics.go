@@ -20,7 +20,7 @@ type Metrics struct {
 }
 
 func NewMetrics() *Metrics {
-	meter := otel.Meter("hazelmere")
+	meter := otel.Meter("hazelmere-api")
 
 	mongoOperationDuration, _ := meter.Float64Histogram(
 		"hazelmere.mongo.operation.duration",
