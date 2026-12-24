@@ -129,13 +129,13 @@ func main() {
 		subargs := filteredArgs[1:]
 		switch subcmd {
 		case "add":
-			err = groupcli.RunAdd(configPath, subargs)
+			err = groupcli.RunAdd(subargs)
 		case "list":
-			err = groupcli.RunList(configPath, subargs)
+			err = groupcli.RunList(subargs)
 		case "goal":
-			err = groupcli.RunGoal(configPath, subargs)
+			err = groupcli.RunGoal(subargs)
 		case "goals":
-			err = groupcli.RunGoals(configPath, subargs)
+			err = groupcli.RunGoals(subargs)
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown group subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: add, list, goal, goals")

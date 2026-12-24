@@ -108,8 +108,8 @@ func (User) FromUpdateRequest(request api.UpdateUserRequest) User {
 	return User{
 		Id:               request.Id,
 		RunescapeName:    request.RunescapeName,
-		TrackingStatus:   TrackingStatusFromValue(string(request.TrackingStatus)),
-		AccountType:      AccountTypeFromValue(string(request.AccountType)),
+		TrackingStatus:   TrackingStatus(request.TrackingStatus),
+		AccountType:      AccountType(request.AccountType),
 		DiscordChannelId: request.DiscordChannelId,
 	}
 }
