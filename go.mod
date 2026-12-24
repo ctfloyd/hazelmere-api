@@ -1,6 +1,6 @@
 module github.com/ctfloyd/hazelmere-api
 
-go 1.25.5
+go 1.27.5
 
 require (
 	github.com/ctfloyd/hazelmere-commons v0.0.22
