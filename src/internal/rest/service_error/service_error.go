@@ -18,3 +18,5 @@ var Unauthorized = hz_service_error.ServiceError{Code: api.ErrorCodeUnauthorized
 var GroupNotFound = hz_service_error.ServiceError{Code: api.ErrorCodeGroupNotFound, Status: http.StatusNotFound}
 var InvalidGroup = hz_service_error.ServiceError{Code: api.ErrorCodeInvalidGroup, Status: http.StatusBadRequest}
 var GroupAlreadyTracked = hz_service_error.ServiceError{Code: api.ErrorCodeGroupAlreadyTracked, Status: http.StatusBadRequest}
+var GroupGoalNotFound = hz_service_error.ServiceError{Code: api.ErrorCodeGroupGoalNotFound, Status: http.StatusNotFound}
+var InvalidGroupGoal = hz_service_error.ServiceError{Code: api.ErrorCodeInvalidGroupGoal, Status: http.StatusBadRequest}

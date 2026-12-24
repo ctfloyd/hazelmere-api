@@ -16,6 +16,8 @@ type Hazelmere struct {
 	Group    *Group
 
 	GroupSnapshot *GroupSnapshot
+	GroupGoal     *GroupGoal
+	GroupProgress *GroupProgress
 	Worker        *Worker
 	Delta         *Delta
 	Config        HazelmereConfig
@@ -41,6 +43,8 @@ func NewHazelmere(client *hz_client.HttpClient, config HazelmereConfig) (*Hazelm
 		User:          newUser(client, config),
 		Group:         newGroup(client, config),
 		GroupSnapshot: newGroupSnapshot(client, config),
+		GroupGoal:     newGroupGoal(client, config),
+		GroupProgress: newGroupProgress(client, config),
 		Worker:        newWorker(client, config),
 		Delta:         newDelta(client, config),
 		Config:        config,

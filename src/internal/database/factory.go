@@ -9,6 +9,7 @@ type MongoFactoryConfig struct {
 	DeltaCollectionName         string
 	GroupCollectionName         string
 	GroupSnapshotCollectionName string
+	GroupGoalCollectionName     string
 }
 
 type MongoFactory struct {
@@ -41,4 +42,8 @@ func (mf *MongoFactory) NewGroupCollection() *mongo.Collection {
 
 func (mf *MongoFactory) NewGroupSnapshotCollection() *mongo.Collection {
 	return mf.client.Database(mf.config.DatabaseName).Collection(mf.config.GroupSnapshotCollectionName)
+}
+
+func (mf *MongoFactory) NewGroupGoalCollection() *mongo.Collection {
+	return mf.client.Database(mf.config.DatabaseName).Collection(mf.config.GroupGoalCollectionName)
 }
