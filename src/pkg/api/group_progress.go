@@ -39,6 +39,16 @@ type GroupProgress struct {
 	LevelsToGoal int `json:"levelsToGoal,omitempty"`
 
 	Achievements []GroupGoalAchievement `json:"achievements,omitempty"`
+
+	PassedGroups   []PassedGroup   `json:"passedGroups,omitempty"`
+	RivalAhead     *GroupNeighbour `json:"rivalAhead,omitempty"`
+	HeadlinePassed string          `json:"headlinePassed,omitempty"`
+}
+
+type PassedGroup struct {
+	Name         string `json:"name"`
+	PreviousRank int    `json:"previousRank,omitempty"`
+	CurrentRank  int    `json:"currentRank"`
 }
 
 type GroupGoalAchievement struct {

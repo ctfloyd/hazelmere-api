@@ -19,6 +19,15 @@ type GroupHiscoreSnapshot struct {
 	Prestiged       bool                  `json:"prestiged"`
 	Members         []GroupMemberSnapshot `json:"members"`
 	Skills          []GroupSkillSnapshot  `json:"skills"`
+
+	Neighbours []GroupNeighbour `json:"neighbours,omitempty"`
+}
+
+type GroupNeighbour struct {
+	Rank            int    `json:"rank"`
+	Name            string `json:"name"`
+	TotalLevel      int    `json:"totalLevel"`
+	TotalExperience int64  `json:"totalExperience"`
 }
 
 type GroupMemberSnapshot struct {

@@ -12,6 +12,14 @@ type GroupHiscoreSnapshotData struct {
 	Prestiged       bool                      `bson:"prestiged"`
 	Members         []GroupMemberSnapshotData `bson:"members"`
 	Skills          []GroupSkillSnapshotData  `bson:"skills"`
+	Neighbours      []GroupNeighbourData      `bson:"neighbours"`
+}
+
+type GroupNeighbourData struct {
+	Rank            int    `bson:"rank"`
+	Name            string `bson:"name"`
+	TotalLevel      int    `bson:"totalLevel"`
+	TotalExperience int64  `bson:"totalExperience"`
 }
 
 type GroupMemberSnapshotData struct {
