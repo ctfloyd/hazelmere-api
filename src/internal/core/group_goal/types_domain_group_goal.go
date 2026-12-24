@@ -51,6 +51,8 @@ type GroupGoal struct {
 	TargetGroupName           string
 	TargetGroupRank           int
 	TargetGroupRankObservedAt time.Time
+	TargetHolderName          string
+	TargetHolderTotalLevel    int
 	Status                    GoalStatus
 	Sequence                  int
 	CreatedAt                 time.Time
@@ -130,6 +132,8 @@ func (g GroupGoal) ToAPI() api.GroupGoal {
 		TargetGroupName:           g.TargetGroupName,
 		TargetGroupRank:           g.TargetGroupRank,
 		TargetGroupRankObservedAt: g.TargetGroupRankObservedAt,
+		TargetHolderName:          g.TargetHolderName,
+		TargetHolderTotalLevel:    g.TargetHolderTotalLevel,
 		Status:                    api.GroupGoalStatusFromValue(string(g.Status)),
 		Sequence:                  g.Sequence,
 		CreatedAt:                 g.CreatedAt,
@@ -184,6 +188,8 @@ func (GroupGoal) FromData(data GroupGoalData) GroupGoal {
 		TargetGroupName:           data.TargetGroupName,
 		TargetGroupRank:           data.TargetGroupRank,
 		TargetGroupRankObservedAt: data.TargetGroupRankObservedAt,
+		TargetHolderName:          data.TargetHolderName,
+		TargetHolderTotalLevel:    data.TargetHolderTotalLevel,
 		Status:                    GoalStatusFromValue(data.Status),
 		Sequence:                  data.Sequence,
 		CreatedAt:                 data.CreatedAt,

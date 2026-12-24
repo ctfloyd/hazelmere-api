@@ -52,6 +52,9 @@ type GroupGoal struct {
 	TargetGroupRank           int       `json:"targetGroupRank,omitempty"`
 	TargetGroupRankObservedAt time.Time `json:"targetGroupRankObservedAt,omitempty"`
 
+	TargetHolderName       string `json:"targetHolderName,omitempty"`
+	TargetHolderTotalLevel int    `json:"targetHolderTotalLevel,omitempty"`
+
 	Status GroupGoalStatus `json:"status"`
 
 	Sequence  int       `json:"sequence"`
@@ -131,8 +134,10 @@ type CreateGroupGoalResponse struct {
 	Goal GroupGoal `json:"goal"`
 }
 
-type UpdateGroupGoalTargetRankRequest struct {
-	TargetGroupRank int `json:"targetGroupRank"`
+type UpdateGroupGoalTargetRequest struct {
+	TargetGroupRank        int    `json:"targetGroupRank"`
+	TargetHolderName       string `json:"targetHolderName"`
+	TargetHolderTotalLevel int    `json:"targetHolderTotalLevel"`
 }
 
 type UpdateGroupGoalResponse struct {

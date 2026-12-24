@@ -33,7 +33,7 @@ func (h *GroupGoalHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, auth
 			r.Group(func(secure chi.Router) {
 				secure.Use(authorizer.Authorize)
 				secure.Post(fmt.Sprintf("/v1/group/{groupId:%s}/goal", hz_handler.RegexUuid), h.CreateGoal)
-				secure.Patch(fmt.Sprintf("/v1/group/goal/{goalId:%s}/target-rank", hz_handler.RegexUuid), h.UpdateTargetRank)
+				secure.Patch(fmt.Sprintf("/v1/group/goal/{goalId:%s}/target", hz_handler.RegexUuid), h.UpdateTarget)
 				secure.Post(fmt.Sprintf("/v1/group/goal/{goalId:%s}/announce", hz_handler.RegexUuid), h.Announce)
 			})
 		})
@@ -77,20 +77,24 @@ func (h *GroupGoalHandler) CreateGoal(w http.ResponseWriter, r *http.Request) {
 	hz_handler.Ok(w, api.CreateGroupGoalResponse{Goal: goal.ToAPI()})
 }
 
-func (h *GroupGoalHandler) UpdateTargetRank(w http.ResponseWriter, r *http.Request) {
-	ctx, span := h.monitor.StartSpan(r.Context(), "GroupGoalHandler.UpdateTargetRank")
+func (h *GroupGoalHandler) UpdateTarget(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupGoalHandler.UpdateTarget")
 	defer span.End()
 
 	goalId := chi.URLParam(r, "goalId")
 
-	var request api.UpdateGroupGoalTargetRankRequest
+	var request api.UpdateGroupGoalTargetRequest
 	if ok := hz_handler.ReadBody(w, r, &request); !ok {
-		h.monitor.Logger().Warn(ctx, "Failed to read request body for update target rank")
+		h.monitor.Logger().Warn(ctx, "Failed to read request body for update target")
 		hz_handler.Error(w, service_error.BadRequest, "Request body could not be read.")
 		return
 	}
 
-	goal, err := h.service.UpdateTargetGroupRank(ctx, goalId, request.TargetGroupRank)
+	goal, err := h.service.UpdateTarget(ctx, goalId, group_goal.TargetObservation{
+		GroupRank:        request.TargetGroupRank,
+		HolderName:       request.TargetHolderName,
+		HolderTotalLevel: request.TargetHolderTotalLevel,
+	})
 	if err != nil {
 		h.writeError(w, r, err, goalId)
 		return

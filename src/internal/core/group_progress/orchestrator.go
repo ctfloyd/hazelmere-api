@@ -166,6 +166,9 @@ func (o *groupProgressOrchestrator) attachGoals(ctx context.Context, progress *a
 			if current.IsRanked() {
 				progress.PositionsToGoal = goal.PositionsRemaining(current.Rank)
 			}
+			if goal.TargetHolderTotalLevel > current.TotalLevel {
+				progress.LevelsToGoal = goal.TargetHolderTotalLevel - current.TotalLevel
+			}
 			break
 		}
 	}
