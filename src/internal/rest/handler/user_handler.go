@@ -36,6 +36,7 @@ func (uh *UserHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, authoriz
 				secure.Post("/v1/user", uh.CreateUser)
 				secure.Put("/v1/user", uh.UpdateUser)
 				secure.Patch("/v1/user", uh.UpdateUser)
+				secure.Delete(fmt.Sprintf("/v1/user/{id:%s}", hz_handler.RegexUuid), uh.DeleteUser)
 			})
 		})
 	}
@@ -150,6 +151,32 @@ func (uh *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := api.CreateUserResponse{
+		User: u.ToAPI(),
+	}
+
+	hz_handler.Ok(w, response)
+}
+
+func (uh *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	ctx, span := uh.monitor.StartSpan(r.Context(), "UserHandler.DeleteUser")
+	defer span.End()
+
+	id := chi.URLParam(r, "id")
+	uh.monitor.Logger().InfoArgs(ctx, "Deleting user: %s", id)
+
+	u, err := uh.service.DeleteUser(ctx, id)
+	if err != nil {
+		if errors.Is(err, user.ErrUserNotFound) {
+			uh.monitor.Logger().WarnArgs(ctx, "User not found: %s", id)
+			hz_handler.Error(w, service_error.UserNotFound, "User not found.")
+			return
+		}
+		uh.monitor.Logger().ErrorArgs(ctx, "An unexpected error occurred while deleting user: %+v", err)
+		hz_handler.Error(w, service_error.Internal, "An unexpected service_error occurred while performing the user operation.")
+		return
+	}
+
+	response := api.DeleteUserResponse{
 		User: u.ToAPI(),
 	}
 

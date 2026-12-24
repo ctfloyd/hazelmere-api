@@ -35,6 +35,7 @@ func (gh *GroupHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, authori
 				secure.Use(authorizer.Authorize)
 				secure.Post("/v1/group", gh.CreateGroup)
 				secure.Patch("/v1/group", gh.UpdateGroup)
+				secure.Delete(fmt.Sprintf("/v1/group/{id:%s}", hz_handler.RegexUuid), gh.DeleteGroup)
 			})
 		})
 	}
@@ -113,6 +114,22 @@ func (gh *GroupHandler) UpdateGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hz_handler.Ok(w, api.UpdateGroupResponse{Group: g.ToAPI()})
+}
+
+func (gh *GroupHandler) DeleteGroup(w http.ResponseWriter, r *http.Request) {
+	ctx, span := gh.monitor.StartSpan(r.Context(), "GroupHandler.DeleteGroup")
+	defer span.End()
+
+	id := chi.URLParam(r, "id")
+	gh.monitor.Logger().InfoArgs(ctx, "Deleting group: %s", id)
+
+	g, err := gh.service.DeleteGroup(ctx, id)
+	if err != nil {
+		gh.writeError(w, r, err, "group "+id)
+		return
+	}
+
+	hz_handler.Ok(w, api.DeleteGroupResponse{Group: g.ToAPI()})
 }
 
 func (gh *GroupHandler) writeError(w http.ResponseWriter, r *http.Request, err error, subject string) {

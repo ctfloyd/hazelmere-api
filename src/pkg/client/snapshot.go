@@ -60,6 +60,28 @@ func (ss *Snapshot) CreateSnapshot(request api.CreateSnapshotRequest) (api.Creat
 	return response, nil
 }
 
+func (ss *Snapshot) DeleteSnapshot(id string) (api.DeleteSnapshotResponse, error) {
+	url := fmt.Sprintf("%s/%s", ss.getBaseUrl(), id)
+	var response api.DeleteSnapshotResponse
+	err := deleteWithHeaders(url, makeHeadersFromConfig(ss.config), map[string]error{
+		api.ErrorCodeSnapshotNotFound: ErrSnapshotNotFound,
+	}, &response)
+	if err != nil {
+		return api.DeleteSnapshotResponse{}, err
+	}
+	return response, nil
+}
+
+func (ss *Snapshot) UpdateSkill(snapshotId string, activityType api.ActivityType, request api.UpdateSnapshotSkillRequest) (api.UpdateSnapshotSkillResponse, error) {
+	url := fmt.Sprintf("%s/%s/skill/%s", ss.getBaseUrl(), snapshotId, activityType)
+	var response api.UpdateSnapshotSkillResponse
+	err := ss.client.PatchWithHeaders(url, makeHeadersFromConfig(ss.config), request, &response)
+	if err != nil {
+		return api.UpdateSnapshotSkillResponse{}, err
+	}
+	return response, nil
+}
+
 func (ss *Snapshot) getBaseUrl() string {
 	return fmt.Sprintf("%s/%s", ss.client.GetV1Url(), ss.prefix)
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -40,6 +41,8 @@ func (sh *SnapshotHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, auth
 				secure.Use(authorizer.Authorize)
 				secure.Get(fmt.Sprintf("/v1/snapshot/{userId:%s}", hz_handler.RegexUuid), sh.GetAllSnapshotsForUser)
 				secure.Post("/v1/snapshot", sh.CreateSnapshot)
+				secure.Delete(fmt.Sprintf("/v1/snapshot/{id:%s}", hz_handler.RegexUuid), sh.DeleteSnapshot)
+				secure.Patch(fmt.Sprintf("/v1/snapshot/{snapshotId:%s}/skill/{activityType}", hz_handler.RegexUuid), sh.UpdateSkill)
 			})
 		})
 	}
@@ -212,4 +215,66 @@ func (sh *SnapshotHandler) GetSnapshotWithDeltas(w http.ResponseWriter, r *http.
 	}
 
 	hz_handler.Ok(w, response)
+}
+
+func (sh *SnapshotHandler) DeleteSnapshot(w http.ResponseWriter, r *http.Request) {
+	ctx, span := sh.monitor.StartSpan(r.Context(), "SnapshotHandler.DeleteSnapshot")
+	defer span.End()
+
+	id := chi.URLParam(r, "id")
+	sh.monitor.Logger().InfoArgs(ctx, "Deleting snapshot: %s", id)
+
+	snap, err := sh.service.DeleteSnapshot(ctx, id)
+	if err != nil {
+		if errors.Is(err, snapshot.ErrSnapshotNotFound) {
+			sh.monitor.Logger().WarnArgs(ctx, "Snapshot not found: %s", id)
+			hz_handler.Error(w, service_error.SnapshotNotFound, "Snapshot not found.")
+			return
+		}
+		sh.monitor.Logger().ErrorArgs(ctx, "An unexpected error occurred while deleting snapshot %s: %+v", id, err)
+		hz_handler.Error(w, service_error.Internal, "An unexpected error occurred while deleting snapshot.")
+		return
+	}
+
+	hz_handler.Ok(w, api.DeleteSnapshotResponse{Snapshot: snap.ToAPI()})
+}
+
+func (sh *SnapshotHandler) UpdateSkill(w http.ResponseWriter, r *http.Request) {
+	ctx, span := sh.monitor.StartSpan(r.Context(), "SnapshotHandler.UpdateSkill")
+	defer span.End()
+
+	snapshotId := chi.URLParam(r, "snapshotId")
+	activityType := api.ActivityType(chi.URLParam(r, "activityType"))
+
+	if !slices.Contains(api.AllSkillActivityTypes, activityType) {
+		sh.monitor.Logger().WarnArgs(ctx, "Unknown skill activity type: %s", activityType)
+		hz_handler.Error(w, service_error.InvalidSnapshot, fmt.Sprintf("%q is not a valid skill activity type.", activityType))
+		return
+	}
+
+	var request api.UpdateSnapshotSkillRequest
+	if ok := hz_handler.ReadBody(w, r, &request); !ok {
+		return
+	}
+
+	domainActivityType := snapshot.ActivityType("").FromAPI(activityType)
+
+	snap, err := sh.service.UpdateSkill(ctx, snapshotId, domainActivityType, request.Level, request.Experience, request.Rank)
+	if err != nil {
+		if errors.Is(err, snapshot.ErrSnapshotNotFound) {
+			sh.monitor.Logger().WarnArgs(ctx, "Snapshot not found: %s", snapshotId)
+			hz_handler.Error(w, service_error.SnapshotNotFound, "Snapshot not found.")
+			return
+		}
+		if errors.Is(err, snapshot.ErrSnapshotValidation) {
+			sh.monitor.Logger().WarnArgs(ctx, "Invalid snapshot skill update (%s): %v", snapshotId, err)
+			hz_handler.Error(w, service_error.InvalidSnapshot, err.Error())
+			return
+		}
+		sh.monitor.Logger().ErrorArgs(ctx, "An unexpected error occurred while updating snapshot skill %s: %+v", snapshotId, err)
+		hz_handler.Error(w, service_error.Internal, "An unexpected error occurred while updating snapshot skill.")
+		return
+	}
+
+	hz_handler.Ok(w, api.UpdateSnapshotSkillResponse{Snapshot: snap.ToAPI()})
 }

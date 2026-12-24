@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -45,6 +46,8 @@ func (h *GroupSnapshotHandler) RegisterRoutes(mux *chi.Mux, version ApiVersion, 
 			r.Group(func(secure chi.Router) {
 				secure.Use(authorizer.Authorize)
 				secure.Post(fmt.Sprintf("/v1/group/{groupId:%s}/snapshot", hz_handler.RegexUuid), h.CreateSnapshot)
+				secure.Delete(fmt.Sprintf("/v1/group/{groupId:%s}/snapshot/{snapshotId:%s}", hz_handler.RegexUuid, hz_handler.RegexUuid), h.DeleteSnapshot)
+				secure.Patch(fmt.Sprintf("/v1/group/{groupId:%s}/snapshot/{snapshotId:%s}/skill/{activityType}", hz_handler.RegexUuid, hz_handler.RegexUuid), h.UpdateSkill)
 			})
 		})
 	}
@@ -117,6 +120,52 @@ func (h *GroupSnapshotHandler) CreateSnapshot(w http.ResponseWriter, r *http.Req
 	}
 
 	hz_handler.Ok(w, api.CreateGroupSnapshotResponse{Snapshot: snapshot.ToAPI()})
+}
+
+func (h *GroupSnapshotHandler) DeleteSnapshot(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupSnapshotHandler.DeleteSnapshot")
+	defer span.End()
+
+	groupId := chi.URLParam(r, "groupId")
+	snapshotId := chi.URLParam(r, "snapshotId")
+
+	snap, err := h.service.DeleteSnapshot(ctx, snapshotId)
+	if err != nil {
+		h.writeError(w, r, err, groupId)
+		return
+	}
+
+	hz_handler.Ok(w, api.DeleteGroupSnapshotResponse{Snapshot: snap.ToAPI()})
+}
+
+func (h *GroupSnapshotHandler) UpdateSkill(w http.ResponseWriter, r *http.Request) {
+	ctx, span := h.monitor.StartSpan(r.Context(), "GroupSnapshotHandler.UpdateSkill")
+	defer span.End()
+
+	groupId := chi.URLParam(r, "groupId")
+	snapshotId := chi.URLParam(r, "snapshotId")
+	activityType := api.ActivityType(chi.URLParam(r, "activityType"))
+
+	if !slices.Contains(api.AllSkillActivityTypes, activityType) {
+		h.monitor.Logger().WarnArgs(ctx, "Unknown skill activity type: %s", activityType)
+		hz_handler.Error(w, service_error.InvalidSnapshot, fmt.Sprintf("%q is not a valid skill activity type.", activityType))
+		return
+	}
+
+	var request api.UpdateGroupSnapshotSkillRequest
+	if ok := hz_handler.ReadBody(w, r, &request); !ok {
+		h.monitor.Logger().Warn(ctx, "Failed to read request body for update group snapshot skill")
+		hz_handler.Error(w, service_error.BadRequest, "Request body could not be read.")
+		return
+	}
+
+	snap, err := h.service.UpdateSkill(ctx, snapshotId, string(activityType), request.Level, request.Experience)
+	if err != nil {
+		h.writeError(w, r, err, groupId)
+		return
+	}
+
+	hz_handler.Ok(w, api.UpdateGroupSnapshotSkillResponse{Snapshot: snap.ToAPI()})
 }
 
 func (h *GroupSnapshotHandler) writeError(w http.ResponseWriter, r *http.Request, err error, groupId string) {

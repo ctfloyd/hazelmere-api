@@ -28,9 +28,12 @@ type SnapshotRepository interface {
 	GetAllSnapshotsForUser(ctx context.Context, userId string) ([]HiscoreSnapshotData, error)
 	GetAllTimestampsForUser(ctx context.Context, userId string) ([]HiscoreTimestampData, error)
 	InsertSnapshot(ctx context.Context, snapshot HiscoreSnapshotData) (HiscoreSnapshotData, error)
+	UpdateSnapshot(ctx context.Context, snapshot HiscoreSnapshotData) (HiscoreSnapshotData, error)
 	GetSnapshotForUserNearestTimestamp(ctx context.Context, userId string, timestamp time.Time) (HiscoreSnapshotData, error)
 	GetOldestSnapshotForUser(ctx context.Context, userId string) (HiscoreSnapshotData, error)
 }
+
+var notDeletedFilter = bson.M{"$ne": string(SnapshotStatusDeleted)}
 
 type mongoSnapshotRepository struct {
 	monitor    *monitor.Monitor
@@ -56,6 +59,7 @@ func (sr *mongoSnapshotRepository) GetSnapshotInterval(ctx context.Context, user
 			"$gte": startTime,
 			"$lte": endTime,
 		},
+		"status": notDeletedFilter,
 	}
 
 	group, ctx := errgroup.WithContext(ctx)
@@ -77,6 +81,7 @@ func (sr *mongoSnapshotRepository) GetSnapshotInterval(ctx context.Context, user
 					"overallExperienceChange": bson.M{
 						"$ne": 0,
 					},
+					"status": notDeletedFilter,
 				},
 			},
 			{
@@ -167,6 +172,7 @@ func (sr *mongoSnapshotRepository) GetSnapshotInterval(ctx context.Context, user
 			"overallExperienceChange": bson.M{
 				"$gt": 0,
 			},
+			"status": notDeletedFilter,
 		}
 		count, err := sr.collection.CountDocuments(ctx, gainsFilter)
 		if err != nil {
@@ -209,6 +215,21 @@ func (sr *mongoSnapshotRepository) InsertSnapshot(ctx context.Context, snapshot 
 	return snapshot, nil
 }
 
+func (sr *mongoSnapshotRepository) UpdateSnapshot(ctx context.Context, snapshot HiscoreSnapshotData) (HiscoreSnapshotData, error) {
+	ctx, span := sr.monitor.StartSpan(ctx, "mongoSnapshotRepository.UpdateSnapshot")
+	defer span.End()
+
+	filter := bson.M{"_id": snapshot.Id}
+	update := bson.M{"$set": snapshot}
+
+	_, err := sr.collection.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return HiscoreSnapshotData{}, errors.Join(database.ErrGeneric, err)
+	}
+
+	return snapshot, nil
+}
+
 func (sr *mongoSnapshotRepository) GetSnapshotById(ctx context.Context, id string) (HiscoreSnapshotData, error) {
 	ctx, span := sr.monitor.StartSpan(ctx, "mongoSnapshotRepository.GetSnapshotById")
 	defer span.End()
@@ -236,7 +257,7 @@ func (sr *mongoSnapshotRepository) GetLatestSnapshotForUser(ctx context.Context,
 	defer span.End()
 
 	sort := options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: -1}})
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": userId, "status": notDeletedFilter}
 
 	result := sr.collection.FindOne(ctx, filter, sort)
 	if result.Err() != nil {
@@ -259,7 +280,7 @@ func (sr *mongoSnapshotRepository) GetAllSnapshotsForUser(ctx context.Context, u
 	ctx, span := sr.monitor.StartSpan(ctx, "mongoSnapshotRepository.GetAllSnapshotsForUser")
 	defer span.End()
 
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": userId, "status": notDeletedFilter}
 
 	cursor, err := sr.collection.Find(ctx, filter)
 	if err != nil {
@@ -350,7 +371,7 @@ func (sr *mongoSnapshotRepository) GetSnapshotForUserNearestTimestamp(ctx contex
 
 func (sr *mongoSnapshotRepository) getSnapshotForUserNearestTimestampLessThan(ctx context.Context, userId string, timestamp time.Time) (HiscoreSnapshotData, error) {
 	sort := options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: -1}})
-	filter := bson.M{"userId": userId, "timestamp": bson.M{"$lte": timestamp}}
+	filter := bson.M{"userId": userId, "timestamp": bson.M{"$lte": timestamp}, "status": notDeletedFilter}
 
 	result := sr.collection.FindOne(ctx, filter, sort)
 	if result.Err() != nil {
@@ -368,7 +389,7 @@ func (sr *mongoSnapshotRepository) getSnapshotForUserNearestTimestampLessThan(ct
 
 func (sr *mongoSnapshotRepository) getSnapshotForUserNearestTimestampGreaterThan(ctx context.Context, userId string, timestamp time.Time) (HiscoreSnapshotData, error) {
 	sort := options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: 1}})
-	filter := bson.M{"userId": userId, "timestamp": bson.M{"$gte": timestamp}}
+	filter := bson.M{"userId": userId, "timestamp": bson.M{"$gte": timestamp}, "status": notDeletedFilter}
 
 	result := sr.collection.FindOne(ctx, filter, sort)
 	if result.Err() != nil {
@@ -394,6 +415,7 @@ func (sr *mongoSnapshotRepository) GetSnapshotsInRange(ctx context.Context, user
 			"$gte": startTime,
 			"$lte": endTime,
 		},
+		"status": notDeletedFilter,
 	}
 
 	opts := options.Find().SetSort(bson.D{{Key: "timestamp", Value: 1}})
@@ -415,7 +437,7 @@ func (sr *mongoSnapshotRepository) GetOldestSnapshotForUser(ctx context.Context,
 	defer span.End()
 
 	sort := options.FindOne().SetSort(bson.D{{Key: "timestamp", Value: 1}})
-	filter := bson.M{"userId": userId}
+	filter := bson.M{"userId": userId, "status": notDeletedFilter}
 
 	result := sr.collection.FindOne(ctx, filter, sort)
 	if result.Err() != nil {

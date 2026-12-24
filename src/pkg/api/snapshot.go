@@ -10,6 +10,21 @@ const (
 	AggregationWindowMonthly AggregationWindow = "monthly"
 )
 
+type SnapshotStatus string
+
+const (
+	SnapshotStatusActive  SnapshotStatus = "ACTIVE"
+	SnapshotStatusDeleted SnapshotStatus = "DELETED"
+)
+
+func SnapshotStatusFromValue(value string) SnapshotStatus {
+	if value == string(SnapshotStatusDeleted) {
+		return SnapshotStatusDeleted
+	}
+
+	return SnapshotStatusActive
+}
+
 type HiscoreSnapshot struct {
 	Id         string             `json:"id"`
 	UserId     string             `json:"userId"`
@@ -18,6 +33,7 @@ type HiscoreSnapshot struct {
 	Bosses     []BossSnapshot     `json:"bosses"`
 	Activities []ActivitySnapshot `json:"activities"`
 	Source     string             `json:"source,omitempty"`
+	Status     SnapshotStatus     `json:"status,omitempty"`
 }
 
 type SkillSnapshot struct {
@@ -68,4 +84,18 @@ type GetSnapshotIntervalResponse struct {
 	Snapshots          []HiscoreSnapshot `json:"snapshots"`
 	TotalSnapshots     int               `json:"totalSnapshots"`
 	SnapshotsWithGains int               `json:"snapshotsWithGains"`
+}
+
+type DeleteSnapshotResponse struct {
+	Snapshot HiscoreSnapshot `json:"snapshot"`
+}
+
+type UpdateSnapshotSkillRequest struct {
+	Level      *int `json:"level,omitempty"`
+	Experience *int `json:"experience,omitempty"`
+	Rank       *int `json:"rank,omitempty"`
+}
+
+type UpdateSnapshotSkillResponse struct {
+	Snapshot HiscoreSnapshot `json:"snapshot"`
 }

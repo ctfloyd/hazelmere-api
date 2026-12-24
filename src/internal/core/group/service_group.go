@@ -22,6 +22,7 @@ type GroupService interface {
 	GetGroupsWithTrackingEnabled(ctx context.Context) ([]Group, error)
 	CreateGroup(ctx context.Context, group Group) (Group, error)
 	UpdateGroup(ctx context.Context, group Group) (Group, error)
+	DeleteGroup(ctx context.Context, id string) (Group, error)
 }
 
 type groupService struct {
@@ -63,7 +64,15 @@ func (gs *groupService) GetAllGroups(ctx context.Context) ([]Group, error) {
 		return []Group{}, errors.Join(ErrGroupGeneric, err)
 	}
 
-	return Group{}.ManyFromData(data), nil
+	groups := Group{}.ManyFromData(data)
+	active := make([]Group, 0, len(groups))
+	for _, g := range groups {
+		if g.TrackingStatus == TrackingStatusDisabled {
+			continue
+		}
+		active = append(active, g)
+	}
+	return active, nil
 }
 
 func (gs *groupService) GetGroupsWithTrackingEnabled(ctx context.Context) ([]Group, error) {
@@ -153,6 +162,25 @@ func (gs *groupService) UpdateGroup(ctx context.Context, group Group) (Group, er
 	}
 
 	data, err := gs.repository.UpdateGroup(ctx, group.ToData())
+	if err != nil {
+		return Group{}, errors.Join(ErrGroupGeneric, err)
+	}
+
+	return Group{}.FromData(data), nil
+}
+
+func (gs *groupService) DeleteGroup(ctx context.Context, id string) (Group, error) {
+	ctx, span := gs.monitor.StartSpan(ctx, "groupService.DeleteGroup")
+	defer span.End()
+
+	existing, err := gs.GetGroupById(ctx, id)
+	if err != nil {
+		return Group{}, err
+	}
+
+	existing.TrackingStatus = TrackingStatusDisabled
+
+	data, err := gs.repository.UpdateGroup(ctx, existing.ToData())
 	if err != nil {
 		return Group{}, errors.Join(ErrGroupGeneric, err)
 	}

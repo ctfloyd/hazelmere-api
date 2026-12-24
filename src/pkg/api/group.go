@@ -79,3 +79,7 @@ type UpdateGroupRequest struct {
 type UpdateGroupResponse struct {
 	Group Group `json:"group"`
 }
+
+type DeleteGroupResponse struct {
+	Group Group `json:"group"`
+}

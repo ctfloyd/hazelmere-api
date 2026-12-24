@@ -21,6 +21,8 @@ type GroupHiscoreSnapshot struct {
 	Skills          []GroupSkillSnapshot  `json:"skills"`
 
 	Neighbours []GroupNeighbour `json:"neighbours,omitempty"`
+
+	Status SnapshotStatus `json:"status,omitempty"`
 }
 
 type GroupNeighbour struct {
@@ -82,6 +84,19 @@ type GroupRankPoint struct {
 type GetGroupRankHistoryResponse struct {
 	GroupId string           `json:"groupId"`
 	Points  []GroupRankPoint `json:"points"`
+}
+
+type DeleteGroupSnapshotResponse struct {
+	Snapshot GroupHiscoreSnapshot `json:"snapshot"`
+}
+
+type UpdateGroupSnapshotSkillRequest struct {
+	Level      *int   `json:"level,omitempty"`
+	Experience *int64 `json:"experience,omitempty"`
+}
+
+type UpdateGroupSnapshotSkillResponse struct {
+	Snapshot GroupHiscoreSnapshot `json:"snapshot"`
 }
 
 func equalFoldTrimmed(left string, right string) bool {

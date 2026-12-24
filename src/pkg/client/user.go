@@ -67,6 +67,18 @@ func (user *User) UpdateUser(request api.UpdateUserRequest) (api.UpdateUserRespo
 	return response, nil
 }
 
+func (user *User) DeleteUser(id string) (api.DeleteUserResponse, error) {
+	url := fmt.Sprintf("%s/%s", user.getBaseUrl(), id)
+	var response api.DeleteUserResponse
+	err := deleteWithHeaders(url, makeHeadersFromConfig(user.config), map[string]error{
+		api.ErrorCodeUserNotFound: ErrUserNotFound,
+	}, &response)
+	if err != nil {
+		return api.DeleteUserResponse{}, err
+	}
+	return response, nil
+}
+
 func (user *User) getBaseUrl() string {
 	return fmt.Sprintf("%s/%s", user.client.GetV1Url(), user.prefix)
 }
