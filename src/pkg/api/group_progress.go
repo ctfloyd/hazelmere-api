@@ -46,6 +46,10 @@ type GroupGoalAchievement struct {
 
 	Contributions []GroupMemberProgress `json:"contributions"`
 
+	ChaseStartedAt time.Time `json:"chaseStartedAt,omitempty"`
+
+	FollowsGoalAchievedAt time.Time `json:"followsGoalAchievedAt,omitempty"`
+
 	NextGoal *GroupGoal `json:"nextGoal,omitempty"`
 }
 
