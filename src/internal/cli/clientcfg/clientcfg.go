@@ -29,7 +29,10 @@ func Register(flags *flag.FlagSet, env string, configPath string) *Flags {
 }
 
 func (f *Flags) Client() (*client.Hazelmere, error) {
-	host := envcfg.Host(f.env, *f.host)
+	host, defaulted := envcfg.HostResolution(f.env, *f.host)
+	if defaulted && f.env == envcfg.DefaultEnv {
+		fmt.Fprintf(os.Stderr, "Targeting %s (%s). Pass --env prod to target production.\n", f.env, host)
+	}
 
 	resolution, err := envcfg.ResolveToken(f.env, *f.token, f.configPath)
 	if err != nil {

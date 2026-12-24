@@ -75,19 +75,24 @@ func ConfigPath(env string, explicit string) string {
 }
 
 func Host(env string, explicit string) string {
+	host, _ := HostResolution(env, explicit)
+	return host
+}
+
+func HostResolution(env string, explicit string) (string, bool) {
 	if explicit != "" {
-		return explicit
+		return explicit, false
 	}
 
 	if value := os.Getenv(HostEnvVar); value != "" {
-		return value
+		return value, false
 	}
 
 	if host, ok := hostDefaults[env]; ok {
-		return host
+		return host, true
 	}
 
-	return DefaultHost
+	return DefaultHost, true
 }
 
 func TokenEnvVarForEnv(env string) string {
