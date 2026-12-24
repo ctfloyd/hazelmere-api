@@ -114,3 +114,35 @@ func TestIsFinishedCoversAchievedAndCancelled(t *testing.T) {
 		}
 	}
 }
+
+func TestToDataCarriesTheTargetHolder(t *testing.T) {
+	goal := positionGoal(350)
+	goal.TargetHolderName = "ijzeremannen"
+	goal.TargetHolderTotalLevel = 5411
+
+	data := goal.ToData()
+
+	if data.TargetHolderName != "ijzeremannen" {
+		t.Fatalf("expected the holder name to survive ToData, got %q", data.TargetHolderName)
+	}
+
+	if data.TargetHolderTotalLevel != 5411 {
+		t.Fatalf("expected the holder total level to survive ToData, got %d", data.TargetHolderTotalLevel)
+	}
+}
+
+func TestTargetHolderRoundTripsThroughData(t *testing.T) {
+	goal := positionGoal(350)
+	goal.TargetHolderName = "quadraxis"
+	goal.TargetHolderTotalLevel = 5410
+
+	restored := GroupGoal{}.FromData(goal.ToData())
+
+	if restored.TargetHolderName != goal.TargetHolderName {
+		t.Fatalf("expected %q after a data round trip, got %q", goal.TargetHolderName, restored.TargetHolderName)
+	}
+
+	if restored.TargetHolderTotalLevel != goal.TargetHolderTotalLevel {
+		t.Fatalf("expected %d after a data round trip, got %d", goal.TargetHolderTotalLevel, restored.TargetHolderTotalLevel)
+	}
+}

@@ -166,6 +166,8 @@ func (g GroupGoal) ToData() GroupGoalData {
 		TargetGroupName:           g.TargetGroupName,
 		TargetGroupRank:           g.TargetGroupRank,
 		TargetGroupRankObservedAt: g.TargetGroupRankObservedAt,
+		TargetHolderName:          g.TargetHolderName,
+		TargetHolderTotalLevel:    g.TargetHolderTotalLevel,
 		Status:                    string(g.Status),
 		Sequence:                  g.Sequence,
 		CreatedAt:                 g.CreatedAt,
