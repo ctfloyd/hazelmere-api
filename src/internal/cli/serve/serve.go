@@ -24,6 +24,7 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/internal/rest/handler"
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_config"
 	"github.com/ctfloyd/hazelmere-commons/pkg/hz_logger"
+	"github.com/ctfloyd/hazelmere-commons/pkg/hz_otel"
 	"github.com/go-chi/chi/v5"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -42,7 +43,7 @@ func Run(configPath string, args []string) error {
 	logger := hz_logger.NewZeroLogAdapater(hz_logger.LogLevelFromString(config.ValueOrPanic("log.level")))
 	logger.InfoArgs(ctx, "Starting Hazelmere API server (environment: %s)", environment)
 
-	otelCfg := initialize.OtelConfig{
+	otelCfg := hz_otel.Config{
 		Enabled: config.BoolValueOrPanic("otel.enabled"),
 	}
 	if otelCfg.Enabled {
@@ -52,11 +53,13 @@ func Run(configPath string, args []string) error {
 		otelCfg.AuthHeader = config.ValueOrPanic("otel.authHeader")
 		logger.Info(ctx, "OpenTelemetry enabled, exporting to Grafana")
 	}
-	otelShutdown, err := initialize.InitOtel(ctx, otelCfg)
+	otelShutdown, err := hz_otel.Init(ctx, otelCfg)
 	if err != nil {
 		return fmt.Errorf("failed to initialize OpenTelemetry: %w", err)
 	}
 	defer otelShutdown(ctx)
+
+	mon := monitor.New(logger)
 
 	router := initialize.InitRouter(logger)
 
@@ -65,13 +68,14 @@ func Run(configPath string, args []string) error {
 		config.ValueOrPanic("mongo.connection.host"),
 		config.ValueOrPanic("mongo.connection.username"),
 		config.ValueOrPanic("mongo.connection.password"),
+		mon.MongoCommandMonitor(),
 	)
 	if err != nil {
 		return fmt.Errorf("failed to connect to MongoDB: %w", err)
 	}
 	defer initialize.MongoCleanup(ctx, client)
 
-	if err := initializeApp(ctx, logger, config, router, client, environment); err != nil {
+	if err := initializeApp(ctx, mon, config, router, client, environment); err != nil {
 		return err
 	}
 
@@ -101,10 +105,9 @@ func resolveConfigPath(explicitPath string) (configPath string, environment stri
 	}
 }
 
-func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_config.Config, router *chi.Mux, client *mongo.Client, environment string) error {
+func initializeApp(ctx context.Context, mon *monitor.Monitor, config *hz_config.Config, router *chi.Mux, client *mongo.Client, environment string) error {
+	logger := mon.Logger()
 	dbName := config.ValueOrPanic("mongo.database.name")
-
-	mon := monitor.New(logger)
 
 	f := database.NewMongoFactory(client, database.MongoFactoryConfig{
 		DatabaseName:                dbName,
@@ -121,6 +124,8 @@ func initializeApp(ctx context.Context, logger hz_logger.Logger, config *hz_conf
 	userValidator := user.NewUserValidator()
 	userService := user.NewUserService(mon, userRepo, userValidator)
 	userHandler := handler.NewUserHandler(mon, userService)
+
+	mon.Metrics().RegisterTrackedEntityGauge("user", userRepo.CountUsersWithTrackingEnabled)
 
 	groupCollection := f.NewGroupCollection()
 	groupRepo := group.NewGroupRepository(groupCollection, mon)

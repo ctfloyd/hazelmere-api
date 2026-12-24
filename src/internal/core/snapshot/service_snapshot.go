@@ -186,6 +186,7 @@ func (ss *snapshotService) CreateSnapshot(ctx context.Context, snapshot HiscoreS
 
 	createdSnapshot := HiscoreSnapshot{}.FromData(data)
 	ss.monitor.Logger().DebugArgs(ctx, "Created snapshot for user: %s", snapshot.UserId)
+	ss.monitor.Metrics().RecordSnapshotIngested(ctx, "user")
 
 	return createdSnapshot, nil
 }

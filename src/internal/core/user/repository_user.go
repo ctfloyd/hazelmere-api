@@ -15,6 +15,7 @@ type UserRepository interface {
 	GetUserByRunescapeName(ctx context.Context, runescapeName string) (UserData, error)
 	GetAllUsers(ctx context.Context) ([]UserData, error)
 	GetUsersWithTrackingEnabled(ctx context.Context) ([]UserData, error)
+	CountUsersWithTrackingEnabled(ctx context.Context) (int64, error)
 	CreateUser(ctx context.Context, user UserData) (UserData, error)
 	UpdateUser(ctx context.Context, user UserData) (UserData, error)
 }
@@ -94,6 +95,20 @@ func (ur *mongoUserRepository) GetAllUsers(ctx context.Context) ([]UserData, err
 	}
 
 	return results, nil
+}
+
+func (ur *mongoUserRepository) CountUsersWithTrackingEnabled(ctx context.Context) (int64, error) {
+	ctx, span := ur.monitor.StartSpan(ctx, "mongoUserRepository.CountUsersWithTrackingEnabled")
+	defer span.End()
+
+	filter := bson.M{"trackingStatus": string(TrackingStatusEnabled)}
+
+	count, err := ur.collection.CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, errors.Join(database.ErrGeneric, err)
+	}
+
+	return count, nil
 }
 
 func (ur *mongoUserRepository) GetUsersWithTrackingEnabled(ctx context.Context) ([]UserData, error) {
