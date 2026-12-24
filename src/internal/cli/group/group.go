@@ -14,9 +14,9 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/pkg/client"
 )
 
-func RunAdd(args []string) error {
+func RunAdd(env string, configPath string, args []string) error {
 	flags := flag.NewFlagSet("group add", flag.ContinueOnError)
-	cfg := clientcfg.Register(flags)
+	cfg := clientcfg.Register(flags, env, configPath)
 	name := flags.String("name", "", "group name as it appears on the hiscores")
 	size := flags.Int("size", 0, "group size (2-5)")
 	mode := flags.String("mode", string(api.GroupGameModeGroupIronman), "GROUP_IRONMAN or HARDCORE_GROUP_IRONMAN")
@@ -58,9 +58,9 @@ func RunAdd(args []string) error {
 	return nil
 }
 
-func RunList(args []string) error {
+func RunList(env string, configPath string, args []string) error {
 	flags := flag.NewFlagSet("group list", flag.ContinueOnError)
-	cfg := clientcfg.Register(flags)
+	cfg := clientcfg.Register(flags, env, configPath)
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -91,9 +91,9 @@ func RunList(args []string) error {
 	return writer.Flush()
 }
 
-func RunGoal(args []string) error {
+func RunGoal(env string, configPath string, args []string) error {
 	flags := flag.NewFlagSet("group goal", flag.ContinueOnError)
-	cfg := clientcfg.Register(flags)
+	cfg := clientcfg.Register(flags, env, configPath)
 	groupName := flags.String("group", "", "tracked group name")
 	positions := flags.String("position", "", "target position, or a comma-separated list to queue several")
 	overtake := flags.String("overtake", "", "target another group by name")
@@ -113,7 +113,7 @@ func RunGoal(args []string) error {
 		return err
 	}
 
-	target, err := findGroupByName(hz, *groupName)
+	target, err := FindGroupByName(hz, *groupName)
 	if err != nil {
 		return err
 	}
@@ -134,9 +134,9 @@ func RunGoal(args []string) error {
 	return nil
 }
 
-func RunGoals(args []string) error {
+func RunGoals(env string, configPath string, args []string) error {
 	flags := flag.NewFlagSet("group goals", flag.ContinueOnError)
-	cfg := clientcfg.Register(flags)
+	cfg := clientcfg.Register(flags, env, configPath)
 	groupName := flags.String("group", "", "tracked group name")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -151,7 +151,7 @@ func RunGoals(args []string) error {
 		return err
 	}
 
-	target, err := findGroupByName(hz, *groupName)
+	target, err := FindGroupByName(hz, *groupName)
 	if err != nil {
 		return err
 	}
@@ -203,7 +203,7 @@ func goalRequests(positions string, overtake string) ([]api.CreateGroupGoalReque
 	return requests, nil
 }
 
-func findGroupByName(hz *client.Hazelmere, name string) (api.Group, error) {
+func FindGroupByName(hz *client.Hazelmere, name string) (api.Group, error) {
 	response, err := hz.Group.GetAllGroups()
 	if err != nil {
 		return api.Group{}, err
@@ -245,4 +245,128 @@ func rankOrDash(rank int) string {
 	}
 
 	return fmt.Sprintf("%d", rank)
+}
+
+func RunSet(env string, configPath string, args []string) error {
+	flags := flag.NewFlagSet("group set", flag.ContinueOnError)
+	cfg := clientcfg.Register(flags, env, configPath)
+	id := flags.String("id", "", "group id")
+	theme := flags.String("theme", "", "free-form theme, used to flavour celebration messages")
+	discordChannel := flags.String("discord-channel", "", "discord channel id for this group's updates")
+	trackingStatus := flags.String("tracking-status", "", "ENABLED or DISABLED")
+	apply := flags.Bool("apply", false, "write the change; without it the command only reports what it would do")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	if strings.TrimSpace(*id) == "" {
+		return errors.New("-id is required")
+	}
+
+	hz, err := cfg.Client()
+	if err != nil {
+		return err
+	}
+
+	current, err := hz.Group.GetGroupById(*id)
+	if err != nil {
+		return err
+	}
+	existing := current.Group
+
+	update := api.UpdateGroupRequest{
+		Id:               existing.Id,
+		Name:             existing.Name,
+		Size:             existing.Size,
+		GameMode:         existing.GameMode,
+		Theme:            existing.Theme,
+		DiscordChannelId: existing.DiscordChannelId,
+		TrackingStatus:   existing.TrackingStatus,
+	}
+
+	changed := false
+	var visitErr error
+	flags.Visit(func(f *flag.Flag) {
+		if visitErr != nil {
+			return
+		}
+		switch f.Name {
+		case "theme":
+			fmt.Printf("theme: %q -> %q\n", existing.Theme, *theme)
+			update.Theme = *theme
+			changed = true
+		case "discord-channel":
+			fmt.Printf("discordChannelId: %s -> %s\n", existing.DiscordChannelId, *discordChannel)
+			update.DiscordChannelId = *discordChannel
+			changed = true
+		case "tracking-status":
+			status := api.TrackingStatus(strings.ToUpper(strings.TrimSpace(*trackingStatus)))
+			if status != api.TrackingStatusEnabled && status != api.TrackingStatusDisabled {
+				visitErr = fmt.Errorf("%q is not a valid tracking status; valid values: %s, %s", *trackingStatus, api.TrackingStatusEnabled, api.TrackingStatusDisabled)
+				return
+			}
+			fmt.Printf("trackingStatus: %s -> %s\n", existing.TrackingStatus, status)
+			update.TrackingStatus = status
+			changed = true
+		}
+	})
+	if visitErr != nil {
+		return visitErr
+	}
+
+	if !changed {
+		return errors.New("no fields supplied; pass at least one of -theme, -discord-channel, -tracking-status")
+	}
+
+	if !*apply {
+		fmt.Println("Dry run; re-run with -apply to write.")
+		return nil
+	}
+
+	updated, err := hz.Group.UpdateGroup(update)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Updated %s\n", updated.Group.Name)
+	return nil
+}
+
+func RunDelete(env string, configPath string, args []string) error {
+	flags := flag.NewFlagSet("group delete", flag.ContinueOnError)
+	cfg := clientcfg.Register(flags, env, configPath)
+	id := flags.String("id", "", "group id")
+	apply := flags.Bool("apply", false, "write the change; without it the command only reports what it would do")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	if strings.TrimSpace(*id) == "" {
+		return errors.New("-id is required")
+	}
+
+	hz, err := cfg.Client()
+	if err != nil {
+		return err
+	}
+
+	current, err := hz.Group.GetGroupById(*id)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Would delete group %s (%s)\n", current.Group.Name, current.Group.Id)
+
+	if !*apply {
+		fmt.Println("Re-run with -apply to delete.")
+		return nil
+	}
+
+	deleted, err := hz.Group.DeleteGroup(*id)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Deleted %s\n", deleted.Group.Name)
+	return nil
 }
