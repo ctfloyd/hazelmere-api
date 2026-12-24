@@ -7,6 +7,7 @@ import (
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/fix"
 	groupcli "github.com/ctfloyd/hazelmere-api/src/internal/cli/group"
 	"github.com/ctfloyd/hazelmere-api/src/internal/cli/serve"
+	usercli "github.com/ctfloyd/hazelmere-api/src/internal/cli/user"
 	"os"
 )
 
@@ -21,11 +22,13 @@ Commands:
   backfill deltas      Backfill delta records from snapshots
   backfill snapshots   Backfill snapshots from Wise Old Man
   backfill discord-channel  Assign the default Discord channel to users missing one
+  backfill message-status   Give users without a message status the default
   fix snapshot-xp      Fix snapshot experience change values
   group add            Track a new group ironman group
   group list           List tracked groups and their latest rank
   group goal           Queue a goal for a group
   group goals          List a group's goals
+  user disable-dormant Silence daily messages for users with no recent gains
 
 Options:
   -h, --help           Show this help message
@@ -83,7 +86,7 @@ func main() {
 
 	case "backfill":
 		if len(filteredArgs) < 1 {
-			fmt.Fprintln(os.Stderr, "Error: backfill requires a subcommand (deltas, snapshots, discord-channel)")
+			fmt.Fprintln(os.Stderr, "Error: backfill requires a subcommand (deltas, snapshots, discord-channel, message-status)")
 			fmt.Fprintln(os.Stderr, "Usage: hazelmere backfill <deltas|snapshots|discord-channel>")
 			os.Exit(1)
 		}
@@ -96,6 +99,8 @@ func main() {
 			err = backfill.RunSnapshots(configPath, subargs)
 		case "discord-channel":
 			err = backfill.RunDiscordChannel(configPath, subargs)
+		case "message-status":
+			err = backfill.RunMessageStatus(configPath, subargs)
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown backfill subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: deltas, snapshots, discord-channel")
@@ -116,6 +121,23 @@ func main() {
 		default:
 			fmt.Fprintf(os.Stderr, "Error: unknown fix subcommand: %s\n", subcmd)
 			fmt.Fprintln(os.Stderr, "Available: snapshot-xp")
+			os.Exit(1)
+		}
+
+	case "user":
+		if len(filteredArgs) < 1 {
+			fmt.Fprintln(os.Stderr, "Error: user requires a subcommand (disable-dormant)")
+			fmt.Fprintln(os.Stderr, "Usage: hazelmere user <disable-dormant>")
+			os.Exit(1)
+		}
+		subcmd := filteredArgs[0]
+		subargs := filteredArgs[1:]
+		switch subcmd {
+		case "disable-dormant":
+			err = usercli.RunDisableDormant(subargs)
+		default:
+			fmt.Fprintf(os.Stderr, "Error: unknown user subcommand: %s\n", subcmd)
+			fmt.Fprintln(os.Stderr, "Available: disable-dormant")
 			os.Exit(1)
 		}
 

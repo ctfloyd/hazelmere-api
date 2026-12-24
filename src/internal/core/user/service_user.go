@@ -74,6 +74,10 @@ func (us *userService) CreateUser(ctx context.Context, user User) (User, error) 
 		user.DiscordChannelId = api.DefaultDiscordChannelId
 	}
 
+	if user.MessageStatus == "" {
+		user.MessageStatus = MessageStatusEnabled
+	}
+
 	err := us.validator.ValidateUser(user)
 	if err != nil {
 		return User{}, errors.Join(ErrUserValidation, err)
@@ -121,6 +125,10 @@ func (us *userService) UpdateUser(ctx context.Context, user User) (User, error) 
 	}
 	if user.AccountType == "" {
 		user.AccountType = existing.AccountType
+	}
+
+	if user.MessageStatus == "" {
+		user.MessageStatus = existing.MessageStatus
 	}
 
 	err = us.validator.ValidateUser(user)
