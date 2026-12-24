@@ -138,6 +138,7 @@ func (hs HiscoreSnapshot) ToAPI() api.HiscoreSnapshot {
 		Skills:     skills,
 		Bosses:     bosses,
 		Activities: activities,
+		Source:     hs.Source,
 	}
 }
 
@@ -187,6 +188,7 @@ func (hs HiscoreSnapshot) ToData() HiscoreSnapshotData {
 		Skills:     skills,
 		Bosses:     bosses,
 		Activities: activities,
+		Source:     hs.Source,
 	}
 }
 
@@ -211,6 +213,7 @@ func (HiscoreSnapshot) FromData(snapshot HiscoreSnapshotData) HiscoreSnapshot {
 		Skills:     skills,
 		Bosses:     bosses,
 		Activities: activities,
+		Source:     snapshot.Source,
 	}
 }
 
